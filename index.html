@@ -44,8 +44,8 @@
           </div>
         </div>
         <div class="flex items-center space-x-2 shrink-0">
-          <button type="button" onclick="openParlayModal()" class="h-10 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
-            <span>＋</span><span>New Bet</span>
+          <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="h-10 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
+            <span>🏈</span><span>NFL Lines</span>
           </button>
           <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -55,26 +55,13 @@
     </div>
   </header>
 
-  <!-- Demo Mode Banner -->
-  <div id="demoBanner" class="hidden max-w-xl mx-auto px-4 pt-3">
-    <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
-      <span>🧪 <strong>Demo Mode</strong> — Connect your Apps Script <code class="font-mono text-amber-300">API_URL</code> to go live.</span>
-      <button type="button" onclick="document.getElementById('demoBanner').classList.add('hidden')" class="text-amber-300 font-bold">✕</button>
-    </div>
-  </div>
-
   <!-- Toast Banner -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-white shadow-xl"></div>
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-full bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-xl"></div>
 
   <!-- Main Content -->
   <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
-    <!-- TAB 1: LIVE SWEAT -->
     <section id="tab-sweat" class="space-y-4"></section>
-
-    <!-- TAB 2: BANKROLL -->
     <section id="tab-bankroll" class="hidden space-y-4"></section>
-
-    <!-- TAB 3: BOZO INDEX -->
     <section id="tab-bozo" class="hidden space-y-4"></section>
   </main>
 
@@ -83,7 +70,7 @@
     <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
       <button type="button" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
         <span class="text-lg">🔥</span>
-        <span class="text-[11px]">Sweat</span>
+        <span class="text-[11px]">Sweat &amp; Picks</span>
       </button>
       <button type="button" onclick="switchTab('bankroll')" id="nav-bankroll" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
         <span class="text-lg">💰</span>
@@ -96,22 +83,40 @@
     </div>
   </nav>
 
-  <!-- Add / Edit Parlay Modal -->
-  <div id="parlayModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeParlayModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3 flex items-center justify-between">
-        <h3 id="parlayModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">➕ New Bozo Parlay</h3>
-        <button type="button" onclick="closeParlayModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+  <!-- DraftKings-Style NFL Slate & Game Hub Navigator -->
+  <div id="navModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm hidden flex flex-col">
+    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between max-w-xl w-full mx-auto">
+      <div class="min-w-0">
+        <div class="flex items-center space-x-2">
+          <span id="navPickingBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-black uppercase">Picking: Alex</span>
+          <span id="navQuotaPill" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">DK Quota: —</span>
+        </div>
+        <h3 id="navTitle" class="font-black text-sm text-white mt-1 truncate">NFL Games of the Day</h3>
       </div>
-      <div id="parlayModalBody" class="px-5 py-4 space-y-4"></div>
+      <button type="button" onclick="closeSlateNavigator()" class="text-slate-400 hover:text-white h-9 w-9 rounded-full bg-slate-800 flex items-center justify-center font-bold shrink-0">✕</button>
+    </div>
+    <div id="navBody" class="flex-1 overflow-y-auto no-scrollbar max-w-xl w-full mx-auto px-4 py-3 space-y-3 pb-24"></div>
+  </div>
+
+  <!-- Customize Line & Lock-In Slip Drawer -->
+  <div id="slipModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeSlipModal()" class="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl p-5 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)] max-h-[90dvh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <div id="slipPickerLabel" class="text-[11px] font-black uppercase text-emerald-400">Locking In For Alex</div>
+          <h3 id="slipMatchupLabel" class="font-black text-sm text-white">Customize Line &amp; Odds</h3>
+        </div>
+        <button type="button" onclick="closeSlipModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="slipBody" class="space-y-4"></div>
     </div>
   </div>
 
-  <!-- Edit Placed Ticket / Early Cashout Modal -->
+  <!-- Placed on DraftKings / Edit Ticket Modal -->
   <div id="ticketModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeTicketModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl p-5 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">✏️ Edit Placed Bet</h3>
+        <h3 id="ticketModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">✏️ Placed Bet &amp; Odds</h3>
         <button type="button" onclick="closeTicketModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
       </div>
       <div id="ticketModalBody" class="space-y-3"></div>
@@ -152,8 +157,9 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
-const CACHE_KEY = 'bozo_bets_cache_v1';
+const CACHE_KEY = 'bozo_bets_cache_v2';
 const PIN_KEY = 'bozo_bets_pin_v1';
+const MY_NAME_KEY = 'bozo_bets_my_name_v1';
 
 const STAT_LABELS = {
   PASS_YDS: 'Pass Yds',
@@ -171,9 +177,19 @@ const STAT_LABELS = {
 let APP_STATE = null;
 let CURRENT_TAB = 'sweat';
 let BOZO_SEASON_FILTER = 'ALL';
-let MODAL_SCHEDULE = [];
-let MODAL_MARKETS = {};
-let DRAFT_LEGS = [];
+let MY_NAME = localStorage.getItem(MY_NAME_KEY) || 'Alex';
+
+// Navigator state
+let NAV_PICKER = 'Alex';
+let NAV_WEEK = 1;
+let NAV_SLATE_FILTER = 'ALL';
+let NAV_GAMES = [];
+let NAV_SELECTED_GAME = null;
+let NAV_GAME_TAB = 'LINES'; // LINES | ATTD | PROPS | CUSTOM
+let NAV_PROP_CAT = 'passing'; // passing | rushing | receiving
+let NAV_SEARCH = '';
+let PROP_CACHE = {}; // { `${dkEventId}_${cat}`: response }
+let SLIP_DRAFT = null;
 
 // ============================================================================
 // INIT & DATA FETCHING
@@ -193,23 +209,11 @@ document.addEventListener('DOMContentLoaded', () => {
   loadDashboard();
 });
 
-function isDemoMode() {
-  return !API_URL || API_URL.indexOf('YOUR_APPS_SCRIPT') !== -1;
-}
-
 async function loadDashboard(seasonFilter) {
   const filter = seasonFilter || BOZO_SEASON_FILTER || 'ALL';
-  if (isDemoMode()) {
-    document.getElementById('demoBanner').classList.remove('hidden');
-    APP_STATE = buildDemoState();
-    renderAll();
-    return;
-  }
-
   try {
     setSyncing(true);
-    const url = `${API_URL}?api=1&season=${encodeURIComponent(filter)}&_t=${Date.now()}`;
-    const res = await fetch(url);
+    const res = await fetch(`${API_URL}?api=1&season=${encodeURIComponent(filter)}&_t=${Date.now()}`);
     const data = await res.json();
     if (data && data.ok) {
       APP_STATE = data;
@@ -244,6 +248,12 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
+function setMyName(name) {
+  MY_NAME = name;
+  localStorage.setItem(MY_NAME_KEY, name);
+  renderSweatTab();
+}
+
 // ============================================================================
 // TAB SWITCHING & RENDER ORCHESTRATION
 // ============================================================================
@@ -273,36 +283,97 @@ function renderAll() {
 }
 
 // ============================================================================
-// TAB 1: LIVE SWEAT
+// TAB 1: MAIN PAGE — PER-PERSON PICK & LOCK-IN + LIVE SWEAT
 // ============================================================================
 
 function renderSweatTab() {
   const container = document.getElementById('tab-sweat');
+  const meta = APP_STATE.meta || {};
+  const players = meta.players || ['Alex', 'Mike', 'Fanton', 'Jordy'];
   const active = APP_STATE.activeParlay;
   const parlays = APP_STATE.parlays || [];
+  const br = APP_STATE.bankroll || {};
 
+  const whoAmIHtml = `
+    <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">I am:</span>
+      <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar">
+        ${players.map(p => `
+          <button type="button" onclick="setMyName('${escapeHtml(p)}')" class="px-2.5 py-1 rounded-xl text-xs font-bold transition ${MY_NAME === p ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-white'}">
+            ${escapeHtml(p)}
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  // If no parlay yet, show 4 ready-to-pick friend slots!
   if (!active) {
+    const emptySlots = players.map(p => renderFriendSlotCard({ Picker: p, Locked: 'FALSE', Selection: '' }, null, true)).join('');
     container.innerHTML = `
-      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-3">
-        <div class="text-4xl">🏈</div>
-        <div class="font-bold text-white">No Parlays Logged Yet</div>
-        <p class="text-xs text-slate-400">Tap <strong>+ New Bet</strong> above to pick 4 NFL legs and start the sweat.</p>
-      </div>`;
+      ${whoAmIHtml}
+      <div class="bg-gradient-to-br from-slate-900 to-indigo-950/50 border border-slate-800 rounded-3xl p-5 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Week ${meta.currentWeek || 1} Open</span>
+            <h2 class="font-black text-lg text-white mt-1.5">Build This Week's Bozo Parlay</h2>
+            <p class="text-xs text-slate-400">Everyone taps their own card below to pick &amp; lock in a leg.</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] text-slate-400">Next Stake</div>
+            <div class="text-xl font-black text-emerald-400">$${br.nextSuggestedStake || 40}</div>
+          </div>
+        </div>
+        <button type="button" onclick="startWeeklyParlay()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-black text-white transition active:scale-[0.99]">
+          ＋ Initialize Week ${meta.currentWeek || 1} Board
+        </button>
+      </div>
+      <div class="space-y-2.5">${emptySlots}</div>`;
     return;
   }
 
-  const sweat = active._sweat || { total: active.legs.length, hit: 0, miss: 0, live: 0, pending: 0, sweatState: 'ALIVE' };
-  const badge = getSweatBadge(sweat.sweatState, active.Status);
-  const fundingLabel = active.FundingSource === 'RELOAD'
-    ? '💸 $10/ea Reload'
-    : (active.FundingSource === 'REMAINDER_POT' ? '🏦 Remainder Pot' : '🏦 House Money');
+  const isBuilding = String(active.Status).toUpperCase() === 'BUILDING';
+  const legs = active.legs || [];
+  const orderedLegs = players.map(name => legs.find(l => String(l.Picker).toLowerCase() === name.toLowerCase()) || { Picker: name, Locked: 'FALSE', Selection: '' });
+  // Put MY_NAME first for convenience
+  orderedLegs.sort((a, b) => (a.Picker === MY_NAME ? -1 : (b.Picker === MY_NAME ? 1 : 0)));
 
-  const legPillsHtml = (active.legs || []).map(l => {
+  const lockedCount = orderedLegs.filter(l => isLegLocked(l)).length;
+  const sweat = active._sweat || { total: orderedLegs.length, hit: 0, miss: 0, live: 0, pending: 0, sweatState: 'ALIVE' };
+  const badge = isBuilding
+    ? { label: `🛠️ BUILDING (${lockedCount}/4 LOCKED)`, cls: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40' }
+    : getSweatBadge(sweat.sweatState, active.Status);
+
+  const fundingLabel = isBuilding
+    ? (br.currentHousePot > 0 ? '🏦 House Money Ready' : '💸 $10/ea Reload')
+    : (active.FundingSource === 'RELOAD' ? '💸 $10/ea Reload' : (active.FundingSource === 'REMAINDER_POT' ? '🏦 Remainder Pot' : '🏦 House Money'));
+
+  const progressBars = orderedLegs.map(l => {
+    if (isBuilding) {
+      return `<div class="h-2 flex-1 rounded-full ${isLegLocked(l) ? 'bg-emerald-500' : 'bg-slate-700'}"></div>`;
+    }
     const color = l.Status === 'HIT' ? 'bg-emerald-500' : (l.Status === 'MISS' ? 'bg-rose-500' : (l.Status === 'LIVE' ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'));
     return `<div class="h-2 flex-1 rounded-full ${color}"></div>`;
   }).join('');
 
-  const legsHtml = (active.legs || []).map(l => renderLegCard(l)).join('');
+  const primaryActions = isBuilding
+    ? `
+      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+        <span>📋</span><span>Copy DK Slip</span>
+      </button>
+      <button type="button" onclick="openConfirmDkModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1.5 shadow transition active:scale-95">
+        <span>✅</span><span>Placed on DK</span>
+      </button>`
+    : `
+      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+        <span>📋</span><span>Copy DK Slip</span>
+      </button>
+      <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+        <span>✏️</span><span>Edit Bet / Cashout</span>
+      </button>`;
+
+  const nextWeekBtn = !isBuilding ? `
+    <button type="button" onclick="startWeeklyParlay()" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-700 text-xs font-bold text-indigo-300 transition">
+      ＋ Start Next Parlay Board
+    </button>` : '';
 
   const pastParlays = parlays.filter(p => p.ParlayId !== active.ParlayId);
   const historyHtml = pastParlays.length ? `
@@ -312,7 +383,8 @@ function renderSweatTab() {
     </div>` : '';
 
   container.innerHTML = `
-    <!-- Active Parlay Hero -->
+    ${whoAmIHtml}
+
     <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -324,79 +396,100 @@ function renderSweatTab() {
           <p class="text-xs text-slate-400">Week ${active.Week} · ${active.Date || ''}</p>
         </div>
         <div class="text-right shrink-0">
-          <div class="text-xs font-mono text-indigo-300 font-bold">${formatOdds(active.CombinedOdds)}</div>
+          <div class="text-xs font-mono text-indigo-300 font-bold">${lockedCount ? formatOdds(active.CombinedOdds) : '—'}</div>
           <div class="text-xl font-black text-white">$${active.Stake} → <span class="text-emerald-400">$${Number(active.ActualPayout || active.ProjectedPayout || 0).toFixed(0)}</span></div>
         </div>
       </div>
 
-      <!-- 4-Segment Progress Bar -->
       <div class="space-y-1.5">
         <div class="flex justify-between text-[11px] font-semibold text-slate-400">
-          <span>${sweat.hit} of ${sweat.total} Legs Cashed</span>
-          <span>${sweat.live} Live · ${sweat.pending} Pending</span>
+          <span>${isBuilding ? `${lockedCount} of 4 Friends Locked In` : `${sweat.hit} of ${sweat.total} Legs Cashed`}</span>
+          <span>${isBuilding ? (lockedCount === 4 ? 'Ready to place on DK!' : 'Waiting on picks...') : `${sweat.live} Live · ${sweat.pending} Pending`}</span>
         </div>
-        <div class="flex space-x-1.5">${legPillsHtml}</div>
+        <div class="flex space-x-1.5">${progressBars}</div>
       </div>
 
-      <!-- Action Buttons -->
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
-          <span>📋</span><span>Copy DK Slip</span>
-        </button>
-        <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
-          <span>✏️</span><span>Edit Bet / Cashout</span>
-        </button>
-      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">${primaryActions}</div>
     </div>
 
-    <!-- 4 Friend Leg Cards -->
     <div class="space-y-3">
-      ${legsHtml}
+      ${orderedLegs.map(l => renderFriendSlotCard(l, active, isBuilding)).join('')}
     </div>
 
+    ${nextWeekBtn}
     ${historyHtml}
   `;
 }
 
-function renderLegCard(leg) {
+function isLegLocked(leg) {
+  return Boolean(leg && leg.Selection && String(leg.Locked || 'TRUE').toUpperCase() !== 'FALSE');
+}
+
+function renderFriendSlotCard(leg, parlay, isBuilding) {
+  const isMe = leg.Picker === MY_NAME;
+  const locked = isLegLocked(leg);
+
+  if (!locked) {
+    return `
+      <div class="border ${isMe ? 'border-indigo-500/60 bg-indigo-950/20' : 'border-dashed border-slate-700 bg-slate-900/60'} rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded-md ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'} text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
+            ${isMe ? '<span class="text-[10px] font-bold text-indigo-300">YOU</span>' : ''}
+          </div>
+          <div class="text-xs text-slate-400 mt-1.5">${leg.Selection ? `Draft: ${escapeHtml(leg.Selection)}` : 'No leg locked in yet'}</div>
+        </div>
+        <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shrink-0 shadow transition active:scale-95">
+          🎯 Pick My Leg
+        </button>
+      </div>`;
+  }
+
   const st = String(leg.Status || 'PENDING').toUpperCase();
-  const sw = leg._sweat || { progressPct: st === 'HIT' ? 100 : 0, sweatLabel: st };
+  const sw = leg._sweat || { progressPct: st === 'HIT' ? 100 : 0, sweatLabel: isBuilding ? 'Locked In' : st };
   const borderCls = st === 'HIT' ? 'border-emerald-500/40 bg-emerald-950/10'
     : (st === 'MISS' ? 'border-rose-500/40 bg-rose-950/10'
-      : (st === 'LIVE' ? 'border-amber-500/40 bg-slate-900' : 'border-slate-800 bg-slate-900'));
-  const badgeCls = st === 'HIT' ? 'bg-emerald-500/20 text-emerald-300'
-    : (st === 'MISS' ? 'bg-rose-500/20 text-rose-300'
-      : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'));
+      : (st === 'LIVE' ? 'border-amber-500/40 bg-slate-900' : (isMe ? 'border-indigo-500/40 bg-slate-900' : 'border-slate-800 bg-slate-900')));
+  const badgeCls = isBuilding ? 'bg-emerald-500/20 text-emerald-300'
+    : (st === 'HIT' ? 'bg-emerald-500/20 text-emerald-300'
+      : (st === 'MISS' ? 'bg-rose-500/20 text-rose-300'
+        : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400')));
   const barCls = st === 'HIT' ? 'bg-emerald-500' : (st === 'MISS' ? 'bg-rose-500' : 'bg-indigo-500');
+
+  const controls = isBuilding
+    ? `<div class="flex items-center space-x-2">
+         <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="text-indigo-400 hover:text-indigo-300 font-bold">✏️ Change</button>
+         <button type="button" onclick="unlockLeg('${leg.LegId}')" class="text-slate-400 hover:text-rose-300 font-semibold">🔓 Unlock</button>
+       </div>`
+    : `<div class="flex items-center space-x-2">
+         <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
+         <button type="button" onclick="quickGradeLeg('${leg.LegId}', '${st}')" class="text-slate-500 hover:text-indigo-300 font-semibold underline">Grade</button>
+       </div>`;
 
   return `
     <div class="border ${borderCls} rounded-2xl p-4 space-y-2.5 shadow-sm">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center space-x-2">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
+            <span class="px-2 py-0.5 rounded-md ${isMe ? 'bg-indigo-600 text-white' : 'bg-indigo-500/20 text-indigo-300'} text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
             <span class="text-xs text-slate-400 truncate">${escapeHtml(leg.Matchup || 'NFL')}</span>
           </div>
           <div class="font-bold text-sm text-white mt-1.5">${escapeHtml(leg.Selection)}</div>
         </div>
         <div class="text-right shrink-0 space-y-1">
-          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${st}</span>
+          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${isBuilding ? '🔒 LOCKED' : st}</span>
           <div class="text-xs font-mono font-bold text-slate-300">${formatOdds(leg.Odds)}</div>
         </div>
       </div>
 
-      <!-- Progress Bar & Sweat Callout -->
-      <div class="space-y-1">
+      ${!isBuilding ? `
         <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
           <div class="h-full ${barCls} transition-all duration-300" style="width: ${Math.min(100, Math.max(0, sw.progressPct || 0))}%"></div>
-        </div>
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}</span>
-          <div class="flex items-center space-x-2">
-            <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
-            <button type="button" onclick="quickGradeLeg('${leg.LegId}', '${st}')" class="text-slate-500 hover:text-indigo-300 font-semibold underline">Grade</button>
-          </div>
-        </div>
+        </div>` : ''}
+
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}</span>
+        ${controls}
       </div>
     </div>`;
 }
@@ -448,6 +541,685 @@ function getSweatBadge(sweatState, status) {
 }
 
 // ============================================================================
+// DRAFTKINGS-STYLE NFL SLATE & GAME HUB NAVIGATOR
+// ============================================================================
+
+async function openSlateNavigator(pickerName) {
+  NAV_PICKER = pickerName || MY_NAME || 'Alex';
+  NAV_WEEK = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
+  NAV_SELECTED_GAME = null;
+  NAV_GAME_TAB = 'LINES';
+  NAV_SEARCH = '';
+  NAV_GAMES = (APP_STATE && APP_STATE.nflSchedule && APP_STATE.nflSchedule.games) || [];
+
+  document.getElementById('navPickingBadge').textContent = `Picking: ${NAV_PICKER}`;
+  updateNavQuotaPill(APP_STATE && APP_STATE.meta ? APP_STATE.meta.oddsCreditsRemaining : null, true);
+  document.getElementById('navModal').classList.remove('hidden');
+  renderNavigator();
+
+  // Fetch cached/bulk DK slate (3 credits max every 6h)
+  try {
+    const res = await fetch(`${API_URL}?api=1&action=slate&week=${encodeURIComponent(NAV_WEEK)}`);
+    const data = await res.json();
+    if (data && data.ok && data.schedule) {
+      NAV_GAMES = data.schedule.games || [];
+      if (APP_STATE) APP_STATE.nflSchedule = data.schedule;
+      updateNavQuotaPill(data.creditsRemaining, data.fromCache);
+      if (!NAV_SELECTED_GAME) renderNavigator();
+    }
+  } catch (e) {}
+}
+
+function closeSlateNavigator() {
+  document.getElementById('navModal').classList.add('hidden');
+}
+
+function updateNavQuotaPill(rem, fromCache) {
+  const el = document.getElementById('navQuotaPill');
+  if (!el) return;
+  const cr = rem !== null && rem !== undefined ? `${rem} cr` : 'DK Live';
+  el.textContent = `${fromCache ? 'Cached ✓ · ' : ''}${cr}`;
+}
+
+function renderNavigator() {
+  const body = document.getElementById('navBody');
+  const titleEl = document.getElementById('navTitle');
+
+  if (NAV_SELECTED_GAME) {
+    titleEl.textContent = `${NAV_SELECTED_GAME.shortName} · ${NAV_SELECTED_GAME.detail || 'NFL'}`;
+    renderGameHub(body);
+    return;
+  }
+
+  titleEl.textContent = `NFL Week ${NAV_WEEK} Games (DraftKings)`;
+
+  const filters = [
+    { id: 'ALL', label: 'All Games' },
+    { id: 'TODAY', label: 'Today' },
+    { id: 'EARLY', label: 'Early (1 PM)' },
+    { id: 'LATE', label: 'Late (4 PM)' },
+    { id: 'PRIME', label: 'Primetime' }
+  ];
+
+  const filtered = NAV_GAMES.filter(g => filterGameBySlate(g, NAV_SLATE_FILTER));
+
+  body.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
+        ${filters.map(f => `
+          <button type="button" onclick="NAV_SLATE_FILTER='${f.id}'; renderNavigator();" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${NAV_SLATE_FILTER === f.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+            ${f.label}
+          </button>`).join('')}
+      </div>
+      <select onchange="changeNavWeek(this.value)" class="bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white shrink-0">
+        ${Array.from({ length: 18 }, (_, i) => i + 1).map(w => `<option value="${w}" ${Number(NAV_WEEK) === w ? 'selected' : ''}>Wk ${w}</option>`).join('')}
+      </select>
+    </div>
+
+    ${filtered.length ? filtered.map(g => renderDkGameCard(g)).join('') : `
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 space-y-2">
+        <div class="text-2xl">🏈</div>
+        <div>No games matched this filter. Try <strong>All Games</strong> or switch weeks.</div>
+      </div>`}
+  `;
+}
+
+function filterGameBySlate(g, filter) {
+  if (filter === 'ALL') return true;
+  const d = new Date(g.date);
+  if (isNaN(d.getTime())) return true;
+  const now = new Date();
+  if (filter === 'TODAY') {
+    return d.toDateString() === now.toDateString();
+  }
+  const etHour = Number(d.toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }));
+  if (filter === 'EARLY') return etHour >= 12 && etHour < 15;
+  if (filter === 'LATE') return etHour >= 15 && etHour < 19;
+  if (filter === 'PRIME') return etHour >= 19 || etHour < 5;
+  return true;
+}
+
+async function changeNavWeek(week) {
+  NAV_WEEK = Number(week);
+  try {
+    const res = await fetch(`${API_URL}?api=1&action=schedule&week=${encodeURIComponent(NAV_WEEK)}`);
+    const data = await res.json();
+    if (data && data.ok && data.schedule) {
+      NAV_GAMES = data.schedule.games || [];
+      renderNavigator();
+    }
+  } catch (e) {}
+}
+
+function renderDkGameCard(g) {
+  const o = g.odds || {};
+  const awaySpreadStr = o.awaySpread !== null && o.awaySpread !== undefined ? (o.awaySpread > 0 ? `+${o.awaySpread}` : `${o.awaySpread}`) : '—';
+  const homeSpreadStr = o.homeSpread !== null && o.homeSpread !== undefined ? (o.homeSpread > 0 ? `+${o.homeSpread}` : `${o.homeSpread}`) : '—';
+  const ouStr = o.overUnder !== null && o.overUnder !== undefined ? o.overUnder : '—';
+
+  const kickoff = g.state === 'pre' && g.date
+    ? new Date(g.date).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+    : (g.detail || 'NFL');
+
+  return `
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5 shadow">
+      <div class="flex items-center justify-between text-[11px] text-slate-400">
+        <span class="font-semibold ${g.state === 'in' ? 'text-amber-400 font-bold' : ''}">${escapeHtml(kickoff)}</span>
+        <span class="font-mono text-[10px] text-emerald-400">${escapeHtml(o.provider || 'ESPN')}</span>
+      </div>
+
+      <div class="grid grid-cols-12 gap-1.5 items-center text-xs">
+        <div class="col-span-5 text-[10px] font-bold uppercase text-slate-500">Matchup</div>
+        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-500">Spread</div>
+        <div class="col-span-3 text-center text-[10px] font-bold uppercase text-slate-500">Total</div>
+        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-500">ML</div>
+
+        <!-- Away Row -->
+        <div class="col-span-5 flex items-center space-x-2 min-w-0">
+          ${g.away.logo ? `<img src="${g.away.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
+          <div class="min-w-0">
+            <div class="font-black text-white truncate">${escapeHtml(g.away.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.away.score}</span>` : ''}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(g.away.record || '')}</div>
+          </div>
+        </div>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-white text-[11px]">${awaySpreadStr}</div>
+          <div class="text-[10px] font-mono text-emerald-400">${formatOdds(o.awaySpreadOdds ?? -110)}</div>
+        </button>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="col-span-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-white text-[11px]">O ${ouStr}</div>
+          <div class="text-[10px] font-mono text-emerald-400">${formatOdds(o.overOdds ?? -110)}</div>
+        </button>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-emerald-400 text-[11px] font-mono">${o.awayMl !== null && o.awayMl !== undefined ? formatOdds(o.awayMl) : '—'}</div>
+        </button>
+
+        <!-- Home Row -->
+        <div class="col-span-5 flex items-center space-x-2 min-w-0 pt-1">
+          ${g.home.logo ? `<img src="${g.home.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
+          <div class="min-w-0">
+            <div class="font-black text-white truncate">${escapeHtml(g.home.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.home.score}</span>` : ''}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(g.home.record || '')}</div>
+          </div>
+        </div>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-white text-[11px]">${homeSpreadStr}</div>
+          <div class="text-[10px] font-mono text-emerald-400">${formatOdds(o.homeSpreadOdds ?? -110)}</div>
+        </button>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="col-span-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-white text-[11px]">U ${ouStr}</div>
+          <div class="text-[10px] font-mono text-emerald-400">${formatOdds(o.underOdds ?? -110)}</div>
+        </button>
+        <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+          <div class="font-bold text-emerald-400 text-[11px] font-mono">${o.homeMl !== null && o.homeMl !== undefined ? formatOdds(o.homeMl) : '—'}</div>
+        </button>
+      </div>
+
+      <button type="button" onclick="openGameHub('${g.eventId}')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1.5 transition">
+        <span>🔥</span><span>ATTD, Player Props &amp; Alt Lines →</span>
+      </button>
+    </div>`;
+}
+
+// ============================================================================
+// GAME HUB (LINES · ATTD · PLAYER PROPS · CUSTOM)
+// ============================================================================
+
+function openGameHub(eventId) {
+  NAV_SELECTED_GAME = NAV_GAMES.find(g => g.eventId === String(eventId));
+  NAV_GAME_TAB = 'LINES';
+  NAV_SEARCH = '';
+  renderNavigator();
+}
+
+async function switchGameHubTab(tab) {
+  NAV_GAME_TAB = tab;
+  NAV_SEARCH = '';
+  renderNavigator();
+  if (tab === 'ATTD') {
+    await fetchGameCategoryProps('attd');
+  } else if (tab === 'PROPS') {
+    await fetchGameCategoryProps(NAV_PROP_CAT);
+  }
+}
+
+async function switchPropCategory(cat) {
+  NAV_PROP_CAT = cat;
+  renderNavigator();
+  await fetchGameCategoryProps(cat);
+}
+
+async function fetchGameCategoryProps(category) {
+  const g = NAV_SELECTED_GAME;
+  if (!g) return;
+  const dkId = g.dkEventId || (g.odds && g.odds.dkEventId) || '';
+  const cacheKey = `${dkId || g.eventId}_${category}`;
+  if (PROP_CACHE[cacheKey]) {
+    renderNavigator();
+    return;
+  }
+
+  try {
+    const url = `${API_URL}?api=1&action=game_props&dkEventId=${encodeURIComponent(dkId)}&eventId=${encodeURIComponent(g.eventId)}&season=${APP_STATE.meta.seasonYear || 2026}&week=${NAV_WEEK}&category=${encodeURIComponent(category)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.ok) {
+      PROP_CACHE[cacheKey] = data;
+      updateNavQuotaPill(data.creditsRemaining, data.fromCache);
+      renderNavigator();
+    }
+  } catch (e) {}
+}
+
+function renderGameHub(body) {
+  const g = NAV_SELECTED_GAME;
+  const dkId = g.dkEventId || (g.odds && g.odds.dkEventId) || '';
+
+  const tabs = [
+    { id: 'LINES', label: 'Game Lines' },
+    { id: 'ATTD', label: '🔥 ATTD (1cr)' },
+    { id: 'PROPS', label: '🎯 Props' },
+    { id: 'CUSTOM', label: '✏️ Custom' }
+  ];
+
+  let tabContent = '';
+  if (NAV_GAME_TAB === 'LINES') {
+    const o = g.odds || {};
+    const altsKey = `${dkId || g.eventId}_alts`;
+    const altsData = PROP_CACHE[altsKey];
+    const altItems = (altsData && altsData.items) || [];
+
+    tabContent = `
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-bold uppercase text-slate-400">Main DraftKings Lines (Tap to Customize &amp; Lock)</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? -3.5}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Spread</div>
+            <div class="font-black text-white">${g.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : (o.awaySpread ?? '—')} <span class="text-emerald-400 font-mono">${formatOdds(o.awaySpreadOdds ?? -110)}</span></div>
+          </button>
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? 3.5}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Spread</div>
+            <div class="font-black text-white">${g.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : (o.homeSpread ?? '—')} <span class="text-emerald-400 font-mono">${formatOdds(o.homeSpreadOdds ?? -110)}</span></div>
+          </button>
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? 44.5}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Total Over</div>
+            <div class="font-black text-white">Over ${o.overUnder ?? '—'} <span class="text-emerald-400 font-mono">${formatOdds(o.overOdds ?? -110)}</span></div>
+          </button>
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? 44.5}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Total Under</div>
+            <div class="font-black text-white">Under ${o.overUnder ?? '—'} <span class="text-emerald-400 font-mono">${formatOdds(o.underOdds ?? -110)}</span></div>
+          </button>
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Moneyline</div>
+            <div class="font-black text-white">${g.away.abbr} ML <span class="text-emerald-400 font-mono">${formatOdds(o.awayMl ?? -110)}</span></div>
+          </button>
+          <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
+            <div class="text-slate-400">Moneyline</div>
+            <div class="font-black text-white">${g.home.abbr} ML <span class="text-emerald-400 font-mono">${formatOdds(o.homeMl ?? -110)}</span></div>
+          </button>
+        </div>
+
+        <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
+          ⚡ ${altItems.length ? 'Live DK Alt Lines Loaded ✓' : 'Load Live DK Alt Spreads & Totals (2 cr)'}
+        </button>
+        ${altItems.length ? renderAltLinesPreview(g, altItems) : ''}
+      </div>`;
+  } else if (NAV_GAME_TAB === 'ATTD') {
+    const cacheObj = PROP_CACHE[`${dkId || g.eventId}_attd`];
+    if (!cacheObj) {
+      tabContent = `<div class="p-8 text-center text-xs text-slate-400">Loading DraftKings Anytime TD odds...</div>`;
+    } else {
+      const items = (cacheObj.items || []).filter(i => !NAV_SEARCH || i.playerName.toLowerCase().includes(NAV_SEARCH.toLowerCase()));
+      tabContent = `
+        <input type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; renderNavigator();" placeholder="Search player for Anytime TD..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+        <div class="space-y-2">
+          ${items.length ? items.map(i => `
+            <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs transition">
+              <span class="font-bold text-white">${escapeHtml(i.playerName)} <span class="text-slate-400 font-normal">Anytime TD</span></span>
+              <span class="font-mono font-black text-emerald-400">${formatOdds(i.odds)}</span>
+            </button>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No ATTD markets returned for this game yet.</div>'}
+        </div>`;
+    }
+  } else if (NAV_GAME_TAB === 'PROPS') {
+    const cats = [
+      { id: 'passing', label: 'Passing (2cr)' },
+      { id: 'rushing', label: 'Rushing (1cr)' },
+      { id: 'receiving', label: 'Receiving (2cr)' }
+    ];
+    const cacheObj = PROP_CACHE[`${dkId || g.eventId}_${NAV_PROP_CAT}`];
+    const items = cacheObj ? (cacheObj.items || []).filter(i => !NAV_SEARCH || i.playerName.toLowerCase().includes(NAV_SEARCH.toLowerCase())) : null;
+
+    tabContent = `
+      <div class="flex space-x-1.5">
+        ${cats.map(c => `
+          <button type="button" onclick="switchPropCategory('${c.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition ${NAV_PROP_CAT === c.id ? 'bg-indigo-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+            ${c.label}
+          </button>`).join('')}
+      </div>
+      <input type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; renderNavigator();" placeholder="Search player props..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+      <div class="space-y-2">
+        ${!items ? '<div class="p-6 text-center text-xs text-slate-400">Loading DraftKings props...</div>' : (items.length ? items.map(i => `
+          <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs transition">
+            <div class="text-left">
+              <div class="font-bold text-white">${escapeHtml(i.playerName)}</div>
+              <div class="text-[11px] text-slate-400">${i.direction === 'OVER' ? 'Over' : 'Under'} ${i.line} ${escapeHtml(i.statLabel)}</div>
+            </div>
+            <span class="font-mono font-black text-emerald-400">${formatOdds(i.odds)}</span>
+          </button>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No props available for this category yet (try Custom).</div>')}
+      </div>`;
+  } else {
+    tabContent = renderCustomLegBuilder(g);
+  }
+
+  body.innerHTML = `
+    <div class="flex items-center justify-between">
+      <button type="button" onclick="NAV_SELECTED_GAME=null; renderNavigator();" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">← All NFL Games</button>
+      <span class="text-xs font-semibold text-slate-400">${escapeHtml(g.shortName)}</span>
+    </div>
+    <div class="grid grid-cols-4 gap-1.5">
+      ${tabs.map(t => `
+        <button type="button" onclick="switchGameHubTab('${t.id}')" class="py-2 px-1 rounded-xl text-[11px] font-bold transition ${NAV_GAME_TAB === t.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+          ${t.label}
+        </button>`).join('')}
+    </div>
+    ${tabContent}
+  `;
+}
+
+function renderAltLinesPreview(g, altItems) {
+  const sample = altItems.slice(0, 12);
+  return `
+    <div class="grid grid-cols-2 gap-1.5 pt-1 max-h-52 overflow-y-auto">
+      ${sample.map(a => {
+        const isTotal = a.marketKey === 'alternate_totals';
+        const mType = isTotal ? (String(a.name).toLowerCase() === 'over' ? 'TOTAL_OVER' : 'TOTAL_UNDER') : 'SPREAD';
+        const team = isTotal ? '' : (a.name.toLowerCase().includes(g.home.name.toLowerCase().split(' ').pop()) ? g.home.abbr : g.away.abbr);
+        return `
+          <button type="button" onclick="pickGameLine('${g.eventId}', '${mType}', '${team}', '${a.point}', ${a.odds})" class="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500 text-left text-[11px]">
+            <div class="font-bold text-white truncate">${escapeHtml(a.name)} ${a.point > 0 && !isTotal ? '+' + a.point : a.point}</div>
+            <div class="font-mono text-emerald-400">${formatOdds(a.odds)}</div>
+          </button>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderCustomLegBuilder(g) {
+  return `
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
+      <div class="font-bold text-slate-300">Custom / Exotic Leg (${escapeHtml(g.shortName)})</div>
+      <input id="custSel" type="text" placeholder="e.g. Jahmyr Gibbs 1st TD Scorer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="custOdds" type="number" value="120" placeholder="Odds (e.g. +450)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+        <button type="button" onclick="submitCustomSlip('${g.eventId}', '${escapeHtml(g.shortName)}')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-white">Customize &amp; Lock</button>
+      </div>
+    </div>`;
+}
+
+function submitCustomSlip(eventId, matchup) {
+  const sel = document.getElementById('custSel').value.trim();
+  const odds = Number(document.getElementById('custOdds').value || -110);
+  if (!sel) { showToast('Enter a pick description'); return; }
+  openSlipDrawer({
+    Picker: NAV_PICKER,
+    EventId: eventId,
+    Matchup: matchup,
+    MarketType: 'CUSTOM',
+    Selection: sel,
+    TeamAbbr: '',
+    PlayerName: '',
+    StatKey: '',
+    Direction: '',
+    Line: '',
+    BaseLine: '',
+    BaseOdds: odds,
+    Odds: odds
+  });
+}
+
+// ============================================================================
+// CUSTOMIZE LINE & LOCK-IN SLIP DRAWER
+// ============================================================================
+
+function pickGameLine(eventId, marketType, teamAbbr, line, odds) {
+  const g = NAV_GAMES.find(x => x.eventId === String(eventId)) || NAV_SELECTED_GAME;
+  if (!g) return;
+  const numLine = line === '' || line === null || line === undefined ? '' : Number(line);
+  openSlipDrawer({
+    Picker: NAV_PICKER,
+    EventId: g.eventId,
+    Matchup: g.shortName,
+    MarketType: marketType,
+    TeamAbbr: teamAbbr,
+    PlayerName: '',
+    StatKey: '',
+    Direction: marketType === 'TOTAL_OVER' ? 'OVER' : (marketType === 'TOTAL_UNDER' ? 'UNDER' : ''),
+    Line: numLine,
+    BaseLine: numLine,
+    BaseOdds: Number(odds || -110),
+    Odds: Number(odds || -110)
+  });
+}
+
+function openSlipFromProp(p) {
+  const g = NAV_SELECTED_GAME;
+  if (!g) return;
+  openSlipDrawer({
+    Picker: NAV_PICKER,
+    EventId: g.eventId,
+    Matchup: g.shortName,
+    MarketType: 'PLAYER_PROP',
+    TeamAbbr: '',
+    PlayerName: p.playerName,
+    StatKey: p.statKey,
+    Direction: p.direction || 'OVER',
+    Line: Number(p.line),
+    BaseLine: Number(p.line),
+    BaseOdds: Number(p.odds || -110),
+    Odds: Number(p.odds || -110)
+  });
+}
+
+function openSlipDrawer(draft) {
+  SLIP_DRAFT = draft;
+  SLIP_DRAFT.Selection = buildDraftSelection(SLIP_DRAFT);
+  document.getElementById('slipPickerLabel').textContent = `Locking In For ${SLIP_DRAFT.Picker}`;
+  document.getElementById('slipMatchupLabel').textContent = SLIP_DRAFT.Matchup || 'NFL Pick';
+  renderSlipBody();
+  document.getElementById('slipModal').classList.remove('hidden');
+}
+
+function closeSlipModal() {
+  document.getElementById('slipModal').classList.add('hidden');
+}
+
+function buildDraftSelection(d) {
+  if (d.MarketType === 'CUSTOM') return d.Selection || '';
+  if (d.MarketType === 'ML') return `${d.TeamAbbr} ML`;
+  if (d.MarketType === 'SPREAD') {
+    const l = Number(d.Line);
+    return `${d.TeamAbbr} ${l > 0 ? '+' + l : l}`;
+  }
+  if (d.MarketType === 'TOTAL_OVER') return `${d.Matchup} O ${d.Line}`;
+  if (d.MarketType === 'TOTAL_UNDER') return `${d.Matchup} U ${d.Line}`;
+  if (d.MarketType === 'PLAYER_PROP') {
+    if (d.StatKey === 'ANYTIME_TD') return `${d.PlayerName} Anytime TD`;
+    const lbl = STAT_LABELS[d.StatKey] || d.StatKey;
+    return `${d.PlayerName} ${d.Direction === 'UNDER' ? 'U' : 'O'} ${d.Line} ${lbl}`;
+  }
+  return d.Selection || '';
+}
+
+function getLineStep(d) {
+  if (d.MarketType === 'SPREAD' || d.MarketType === 'TOTAL_OVER' || d.MarketType === 'TOTAL_UNDER') return 0.5;
+  if (['PASS_YDS', 'RUSH_YDS', 'REC_YDS', 'RUSH_REC_YDS'].includes(d.StatKey)) return 5;
+  return 0.5;
+}
+
+function stepSlipLine(delta) {
+  if (!SLIP_DRAFT || SLIP_DRAFT.Line === '') return;
+  const next = Math.round((Number(SLIP_DRAFT.Line) + delta) * 10) / 10;
+  updateSlipLine(next);
+}
+
+function updateSlipLine(newLineVal) {
+  SLIP_DRAFT.Line = Number(newLineVal);
+  SLIP_DRAFT.Odds = estimateAltOddsClient(SLIP_DRAFT.MarketType, SLIP_DRAFT.BaseLine, SLIP_DRAFT.BaseOdds, SLIP_DRAFT.Line, SLIP_DRAFT.Direction, SLIP_DRAFT.StatKey);
+  SLIP_DRAFT.Selection = buildDraftSelection(SLIP_DRAFT);
+  renderSlipBody();
+}
+
+function toggleSlipDirection() {
+  if (SLIP_DRAFT.MarketType === 'TOTAL_OVER') {
+    SLIP_DRAFT.MarketType = 'TOTAL_UNDER';
+    SLIP_DRAFT.Direction = 'UNDER';
+  } else if (SLIP_DRAFT.MarketType === 'TOTAL_UNDER') {
+    SLIP_DRAFT.MarketType = 'TOTAL_OVER';
+    SLIP_DRAFT.Direction = 'OVER';
+  } else if (SLIP_DRAFT.MarketType === 'PLAYER_PROP') {
+    SLIP_DRAFT.Direction = SLIP_DRAFT.Direction === 'OVER' ? 'UNDER' : 'OVER';
+  }
+  SLIP_DRAFT.Odds = estimateAltOddsClient(SLIP_DRAFT.MarketType, SLIP_DRAFT.BaseLine, SLIP_DRAFT.BaseOdds, SLIP_DRAFT.Line, SLIP_DRAFT.Direction, SLIP_DRAFT.StatKey);
+  SLIP_DRAFT.Selection = buildDraftSelection(SLIP_DRAFT);
+  renderSlipBody();
+}
+
+function estimateAltOddsClient(marketType, baseLine, baseOdds, newLine, direction, statKey) {
+  const bLine = Number(baseLine);
+  const nLine = Number(newLine);
+  const bOdds = Number(baseOdds || -110);
+  if (!isFinite(bLine) || !isFinite(nLine) || bLine === nLine) return bOdds;
+
+  let prob = bOdds > 0 ? 100 / (bOdds + 100) : Math.abs(bOdds) / (Math.abs(bOdds) + 100);
+  const mType = String(marketType || '').toUpperCase();
+
+  if (mType === 'SPREAD') {
+    const step = nLine > bLine ? 0.5 : -0.5;
+    let cur = bLine;
+    while ((step > 0 && cur < nLine) || (step < 0 && cur > nLine)) {
+      const next = cur + step;
+      const mid = Math.abs((cur + next) / 2);
+      const crossesKey = Math.abs(mid - 3) < 0.6 || Math.abs(mid - 7) < 0.6;
+      prob += (step > 0 ? (crossesKey ? 0.045 : 0.025) : -(crossesKey ? 0.045 : 0.025));
+      cur = next;
+    }
+  } else if (mType === 'TOTAL_OVER' || mType === 'TOTAL_UNDER') {
+    const isOver = mType === 'TOTAL_OVER';
+    prob += (isOver ? -(nLine - bLine) : (nLine - bLine)) * 0.032;
+  } else if (mType === 'PLAYER_PROP') {
+    const isOver = String(direction || 'OVER').toUpperCase() === 'OVER';
+    const stdMap = { PASS_YDS: 48, RUSH_YDS: 24, REC_YDS: 24, RUSH_REC_YDS: 30, RECEPTIONS: 1.8, PASS_TDS: 0.75 };
+    const std = stdMap[statKey] || 20;
+    prob += (isOver ? -((nLine - bLine) / std) : ((nLine - bLine) / std)) * 0.34;
+  }
+  prob = Math.min(0.92, Math.max(0.06, prob));
+  const dec = 1 / prob;
+  return dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
+}
+
+function previewParlayImpact() {
+  const active = APP_STATE && APP_STATE.activeParlay;
+  const stake = (active && active.Stake) || (APP_STATE && APP_STATE.bankroll && APP_STATE.bankroll.nextSuggestedStake) || 40;
+  const otherLegs = (active && String(active.Status).toUpperCase() === 'BUILDING')
+    ? (active.legs || []).filter(l => isLegLocked(l) && String(l.Picker).toLowerCase() !== SLIP_DRAFT.Picker.toLowerCase())
+    : [];
+  const allOdds = otherLegs.map(l => Number(l.Odds || -110)).concat([Number(SLIP_DRAFT.Odds || -110)]);
+  let dec = 1;
+  allOdds.forEach(o => { dec *= o > 0 ? (1 + o / 100) : (1 + 100 / Math.abs(o)); });
+  const am = dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
+  return { odds: am, payout: (stake * dec).toFixed(0), stake: stake };
+}
+
+function renderSlipBody() {
+  const d = SLIP_DRAFT;
+  const step = getLineStep(d);
+  const canEditLine = d.MarketType !== 'ML' && d.MarketType !== 'CUSTOM' && d.StatKey !== 'ANYTIME_TD';
+  const canToggleDir = d.MarketType === 'TOTAL_OVER' || d.MarketType === 'TOTAL_UNDER' || (d.MarketType === 'PLAYER_PROP' && d.StatKey !== 'ANYTIME_TD');
+  const impact = previewParlayImpact();
+  const savedPin = localStorage.getItem(PIN_KEY) || '';
+  const lineMoved = canEditLine && Number(d.Line) !== Number(d.BaseLine);
+
+  document.getElementById('slipBody').innerHTML = `
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+      <div class="text-xs text-slate-400">Pick Selection</div>
+      <div class="font-black text-base text-white">${escapeHtml(d.Selection)}</div>
+    </div>
+
+    ${canEditLine ? `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-400">Edit Line / Spread / Total</span>
+          ${canToggleDir ? `<button type="button" onclick="toggleSlipDirection()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-[11px] font-bold">${d.Direction === 'UNDER' ? 'Under ⇄ Over' : 'Over ⇄ Under'}</button>` : ''}
+        </div>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="stepSlipLine(${-step})" class="h-11 w-14 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-lg text-white">−</button>
+          <input type="number" step="${step}" value="${d.Line}" onchange="updateSlipLine(this.value)" class="flex-1 h-11 bg-slate-900 border border-slate-700 rounded-xl text-center font-mono font-black text-base text-white">
+          <button type="button" onclick="stepSlipLine(${step})" class="h-11 w-14 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-lg text-white">+</button>
+        </div>
+      </div>` : ''}
+
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">${lineMoved ? 'Est. Alt Odds (editable)' : 'DraftKings Odds'}</label>
+        <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="SLIP_DRAFT.Odds = Number(this.value); document.getElementById('slipImpact').textContent = formatOdds(previewParlayImpact().odds) + ' · $' + previewParlayImpact().stake + ' → $' + previewParlayImpact().payout;" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
+        <input id="slipPinInput" type="password" value="${escapeHtml(savedPin)}" placeholder="PIN (2026)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+      </div>
+    </div>
+
+    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+      <span class="text-indigo-200 font-semibold">Parlay Preview</span>
+      <span id="slipImpact" class="font-mono font-black text-white">${formatOdds(impact.odds)} · $${impact.stake} → $${impact.payout}</span>
+    </div>
+
+    <button type="button" onclick="confirmLockLeg()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
+      🔒 Lock In ${escapeHtml(d.Picker)}'s Pick
+    </button>
+  `;
+}
+
+async function confirmLockLeg() {
+  const pin = document.getElementById('slipPinInput').value.trim();
+  if (pin) localStorage.setItem(PIN_KEY, pin);
+
+  const active = APP_STATE && APP_STATE.activeParlay;
+  const buildingId = (active && String(active.Status).toUpperCase() === 'BUILDING') ? active.ParlayId : '';
+
+  await postAction({
+    action: 'lock_leg',
+    pin: pin,
+    parlayId: buildingId,
+    week: NAV_WEEK,
+    leg: SLIP_DRAFT
+  }, () => {
+    closeSlipModal();
+    closeSlateNavigator();
+    showToast(`${SLIP_DRAFT.Picker}'s leg locked in!`);
+  });
+}
+
+async function unlockLeg(legId) {
+  let pin = localStorage.getItem(PIN_KEY) || '';
+  if (!pin) {
+    pin = prompt('Enter Group PIN to unlock:') || '';
+    if (pin) localStorage.setItem(PIN_KEY, pin);
+  }
+  await postAction({ action: 'unlock_leg', pin: pin, legId: legId }, () => showToast('Leg unlocked'));
+}
+
+async function startWeeklyParlay() {
+  let pin = localStorage.getItem(PIN_KEY) || '';
+  if (!pin) {
+    pin = prompt('Enter Group PIN to start this week\'s board:') || '';
+    if (pin) localStorage.setItem(PIN_KEY, pin);
+  }
+  const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
+  await postAction({ action: 'start_weekly_parlay', pin: pin, week: week }, () => showToast(`Week ${week} board ready!`));
+}
+
+function openConfirmDkModal(parlayId) {
+  const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
+  if (!p) return;
+  const savedPin = localStorage.getItem(PIN_KEY) || '';
+  document.getElementById('ticketModalTitle').textContent = '✅ Confirm Placed on DraftKings';
+  document.getElementById('ticketModalBody').innerHTML = `
+    <p class="text-xs text-slate-400">Enter the exact stake and final DraftKings odds (including any profit boost) to start the Live Sweat and update House Money.</p>
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Actual Stake ($)</label>
+        <input id="dkStake" type="number" step="0.01" value="${p.Stake}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Final DK Odds</label>
+        <input id="dkOdds" type="number" value="${p.CombinedOdds}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-indigo-300 font-mono">
+      </div>
+    </div>
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
+      <input id="dkPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+    </div>
+    <button type="button" onclick="submitConfirmDk('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
+  `;
+  document.getElementById('ticketModal').classList.remove('hidden');
+}
+
+async function submitConfirmDk(parlayId) {
+  const pin = document.getElementById('dkPin').value.trim();
+  if (pin) localStorage.setItem(PIN_KEY, pin);
+  await postAction({
+    action: 'confirm_dk_placed',
+    pin: pin,
+    parlayId: parlayId,
+    stake: Number(document.getElementById('dkStake').value),
+    combinedOdds: Number(document.getElementById('dkOdds').value)
+  }, () => {
+    closeTicketModal();
+    showToast('Parlay is LIVE!');
+  });
+}
+
+// ============================================================================
 // TAB 2: BANKROLL
 // ============================================================================
 
@@ -462,7 +1234,7 @@ function renderBankrollTab() {
     </div>`;
   } else if (br.remainderBetAvailable > 0) {
     potStatusBanner = `<div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
-      🪙 Remainder Bet Ready: $${br.remainderBetAvailable} left in House Money (No reload needed yet!)
+      🪙 Remainder Bet Ready: $${br.remainderBetAvailable} left in House Money
     </div>`;
   } else {
     potStatusBanner = `<div class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">
@@ -496,9 +1268,7 @@ function renderBankrollTab() {
           💸 Cashout Split
         </button>
       </div>
-
       ${potStatusBanner}
-
       <div class="grid grid-cols-3 gap-2 pt-1">
         <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
           <div class="text-[10px] font-bold uppercase text-slate-400">In / Person</div>
@@ -516,9 +1286,7 @@ function renderBankrollTab() {
         </div>
       </div>
     </div>
-
     ${chartSvg}
-
     <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
       <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ledger</h3>
       <div>${ledgerRows || '<p class="text-xs text-slate-500 py-2">No transactions yet.</p>'}</div>
@@ -530,16 +1298,8 @@ function buildBankrollSvg(series) {
   if (!series || series.length < 2) return '';
   const w = 320, h = 110, pad = 12;
   const maxVal = Math.max(50, ...series.map(s => Math.max(s.housePot, s.outOfPocket)));
-  const ptsPot = series.map((s, i) => {
-    const x = pad + (i / (series.length - 1)) * (w - pad * 2);
-    const y = h - pad - (s.housePot / maxVal) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  const ptsBuy = series.map((s, i) => {
-    const x = pad + (i / (series.length - 1)) * (w - pad * 2);
-    const y = h - pad - (s.outOfPocket / maxVal) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
+  const ptsPot = series.map((s, i) => `${(pad + (i / (series.length - 1)) * (w - pad * 2)).toFixed(1)},${(h - pad - (s.housePot / maxVal) * (h - pad * 2)).toFixed(1)}`).join(' ');
+  const ptsBuy = series.map((s, i) => `${(pad + (i / (series.length - 1)) * (w - pad * 2)).toFixed(1)},${(h - pad - (s.outOfPocket / maxVal) * (h - pad * 2)).toFixed(1)}`).join(' ');
 
   return `
     <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
@@ -612,12 +1372,8 @@ function renderBozoTab() {
         <option value="2026" ${BOZO_SEASON_FILTER === '2026' ? 'selected' : ''}>2026 Season</option>
       </select>
     </div>
-
     ${awardCards ? `<div class="grid grid-cols-2 gap-2.5">${awardCards}</div>` : ''}
-
-    <div class="space-y-2.5">
-      ${leaderboardHtml}
-    </div>
+    <div class="space-y-2.5">${leaderboardHtml}</div>
   `;
 }
 
@@ -671,265 +1427,16 @@ function closePlayerModal() {
 }
 
 // ============================================================================
-// ADD / EDIT PARLAY MODAL + REAL LINES PICKER
-// ============================================================================
-
-async function openParlayModal() {
-  const players = (APP_STATE && APP_STATE.meta && APP_STATE.meta.players) || ['Alex', 'Mike', 'Fanton', 'Jordy'];
-  const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
-  const br = (APP_STATE && APP_STATE.bankroll) || {};
-  const suggestedStake = br.nextSuggestedStake || 40;
-  MODAL_SCHEDULE = (APP_STATE && APP_STATE.nflSchedule && APP_STATE.nflSchedule.games) || [];
-
-  DRAFT_LEGS = players.map(name => ({
-    Picker: name,
-    EventId: MODAL_SCHEDULE[0] ? MODAL_SCHEDULE[0].eventId : '',
-    Matchup: MODAL_SCHEDULE[0] ? MODAL_SCHEDULE[0].shortName : '',
-    MarketType: 'ML',
-    Selection: '',
-    TeamAbbr: '',
-    PlayerName: '',
-    StatKey: 'PASS_YDS',
-    Direction: 'OVER',
-    Line: '',
-    Odds: -110
-  }));
-
-  renderParlayModalBody(week, suggestedStake);
-  document.getElementById('parlayModal').classList.remove('hidden');
-}
-
-function closeParlayModal() {
-  document.getElementById('parlayModal').classList.add('hidden');
-}
-
-function renderParlayModalBody(week, stake) {
-  const body = document.getElementById('parlayModalBody');
-  const savedPin = localStorage.getItem(PIN_KEY) || '';
-  const gameOpts = MODAL_SCHEDULE.map(g =>
-    `<option value="${g.eventId}">${escapeHtml(g.shortName)} (${g.detail || 'NFL'})</option>`
-  ).join('') || '<option value="">Manual / Custom Game</option>';
-
-  const legRowsHtml = DRAFT_LEGS.map((l, idx) => `
-    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5" id="draftLeg-${idx}">
-      <div class="flex items-center justify-between">
-        <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-black uppercase">${escapeHtml(l.Picker)}</span>
-        <select onchange="onLegMarketChange(${idx}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-slate-200">
-          <option value="ML" ${l.MarketType === 'ML' ? 'selected' : ''}>Moneyline</option>
-          <option value="SPREAD" ${l.MarketType === 'SPREAD' ? 'selected' : ''}>Spread</option>
-          <option value="TOTAL_OVER" ${l.MarketType === 'TOTAL_OVER' ? 'selected' : ''}>Game Over</option>
-          <option value="TOTAL_UNDER" ${l.MarketType === 'TOTAL_UNDER' ? 'selected' : ''}>Game Under</option>
-          <option value="PLAYER_PROP" ${l.MarketType === 'PLAYER_PROP' ? 'selected' : ''}>Player Prop</option>
-          <option value="CUSTOM" ${l.MarketType === 'CUSTOM' ? 'selected' : ''}>Custom / Exotic</option>
-        </select>
-      </div>
-
-      <div>
-        <select onchange="onLegGameChange(${idx}, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
-          ${gameOpts}
-        </select>
-      </div>
-
-      <div id="legQuickLines-${idx}" class="flex flex-wrap gap-1.5"></div>
-      <div id="legExtra-${idx}" class="space-y-2"></div>
-
-      <div class="grid grid-cols-3 gap-2">
-        <div class="col-span-2">
-          <input id="legSel-${idx}" type="text" value="${escapeHtml(l.Selection)}" oninput="DRAFT_LEGS[${idx}].Selection = this.value" placeholder="Leg description (e.g. KC -3.5)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
-        </div>
-        <div>
-          <input id="legOdds-${idx}" type="number" value="${l.Odds}" oninput="DRAFT_LEGS[${idx}].Odds = Number(this.value); recalcModalOdds();" placeholder="-110" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-mono text-white">
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  body.innerHTML = `
-    <div class="grid grid-cols-2 gap-2.5 text-xs">
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">NFL Week</label>
-        <input id="modalWeek" type="number" value="${week}" onchange="fetchScheduleForWeek(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
-      </div>
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">Title</label>
-        <input id="modalTitle" type="text" value="Week ${week} Bozo Parlay" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
-      </div>
-    </div>
-
-    <div class="space-y-3">${legRowsHtml}</div>
-
-    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 grid grid-cols-3 gap-2 text-xs">
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">Stake ($)</label>
-        <input id="modalStake" type="number" step="0.01" value="${stake}" oninput="recalcModalPayout()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono">
-      </div>
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">DK Odds</label>
-        <input id="modalCombinedOdds" type="number" value="1200" oninput="recalcModalPayout()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-indigo-300 font-mono font-bold">
-      </div>
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">To Pay ($)</label>
-        <input id="modalPayout" type="number" step="0.01" value="520" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-emerald-400 font-mono font-bold">
-      </div>
-    </div>
-
-    <div class="text-xs">
-      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
-      <input id="modalPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Enter 4-digit Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
-    </div>
-
-    <button type="button" onclick="submitNewParlay()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
-      Save Parlay & Update Bankroll
-    </button>
-  `;
-
-  DRAFT_LEGS.forEach((_, idx) => renderLegQuickLines(idx));
-  recalcModalOdds();
-}
-
-function onLegGameChange(idx, eventId) {
-  const g = MODAL_SCHEDULE.find(x => x.eventId === eventId);
-  DRAFT_LEGS[idx].EventId = eventId;
-  DRAFT_LEGS[idx].Matchup = g ? g.shortName : '';
-  renderLegQuickLines(idx);
-}
-
-function onLegMarketChange(idx, market) {
-  DRAFT_LEGS[idx].MarketType = market;
-  renderLegQuickLines(idx);
-}
-
-function renderLegQuickLines(idx) {
-  const leg = DRAFT_LEGS[idx];
-  const game = MODAL_SCHEDULE.find(g => g.eventId === leg.EventId);
-  const quickEl = document.getElementById(`legQuickLines-${idx}`);
-  const extraEl = document.getElementById(`legExtra-${idx}`);
-  if (!quickEl || !extraEl) return;
-
-  quickEl.innerHTML = '';
-  extraEl.innerHTML = '';
-
-  if (game && game.odds && leg.MarketType !== 'PLAYER_PROP' && leg.MarketType !== 'CUSTOM') {
-    const o = game.odds;
-    const pills = [];
-    if (leg.MarketType === 'ML') {
-      if (o.awayMl !== null) pills.push({ label: `${game.away.abbr} ML (${formatOdds(o.awayMl)})`, sel: `${game.away.abbr} ML`, team: game.away.abbr, line: '', odds: o.awayMl });
-      if (o.homeMl !== null) pills.push({ label: `${game.home.abbr} ML (${formatOdds(o.homeMl)})`, sel: `${game.home.abbr} ML`, team: game.home.abbr, line: '', odds: o.homeMl });
-    } else if (leg.MarketType === 'SPREAD') {
-      if (o.awaySpread !== null) pills.push({ label: `${game.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread}`, sel: `${game.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread}`, team: game.away.abbr, line: o.awaySpread, odds: o.awaySpreadOdds || -110 });
-      if (o.homeSpread !== null) pills.push({ label: `${game.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread}`, sel: `${game.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread}`, team: game.home.abbr, line: o.homeSpread, odds: o.homeSpreadOdds || -110 });
-    } else if ((leg.MarketType === 'TOTAL_OVER' || leg.MarketType === 'TOTAL_UNDER') && o.overUnder !== null) {
-      const isOver = leg.MarketType === 'TOTAL_OVER';
-      pills.push({
-        label: `${game.shortName} ${isOver ? 'Over' : 'Under'} ${o.overUnder}`,
-        sel: `${game.shortName} ${isOver ? 'O' : 'U'} ${o.overUnder}`,
-        team: '',
-        line: o.overUnder,
-        odds: isOver ? o.overOdds : o.underOdds
-      });
-    }
-
-    quickEl.innerHTML = pills.map((p, pIdx) => `
-      <button type="button" onclick="applyQuickLine(${idx}, ${JSON.stringify(p).replace(/"/g, '&quot;')})" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-500/30 text-[11px] font-bold text-indigo-200 transition">
-        ${escapeHtml(p.label)}
-      </button>`).join('');
-  }
-
-  if (leg.MarketType === 'PLAYER_PROP') {
-    const statOpts = Object.keys(STAT_LABELS).map(k =>
-      `<option value="${k}" ${leg.StatKey === k ? 'selected' : ''}>${STAT_LABELS[k]}</option>`
-    ).join('');
-    extraEl.innerHTML = `
-      <div class="grid grid-cols-3 gap-1.5 text-xs">
-        <input type="text" placeholder="Player Name" value="${escapeHtml(leg.PlayerName)}" oninput="DRAFT_LEGS[${idx}].PlayerName = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
-        <select onchange="DRAFT_LEGS[${idx}].StatKey = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">${statOpts}</select>
-        <input type="number" step="0.5" placeholder="Line (e.g. 65.5)" value="${leg.Line}" oninput="DRAFT_LEGS[${idx}].Line = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-mono">
-      </div>`;
-  }
-}
-
-function applyQuickLine(idx, p) {
-  DRAFT_LEGS[idx].Selection = p.sel;
-  DRAFT_LEGS[idx].TeamAbbr = p.team;
-  DRAFT_LEGS[idx].Line = p.line;
-  DRAFT_LEGS[idx].Odds = p.odds;
-  document.getElementById(`legSel-${idx}`).value = p.sel;
-  document.getElementById(`legOdds-${idx}`).value = p.odds;
-  recalcModalOdds();
-}
-
-function updatePropSel(idx) {
-  const l = DRAFT_LEGS[idx];
-  const lbl = STAT_LABELS[l.StatKey] || l.StatKey;
-  const sel = l.StatKey === 'ANYTIME_TD'
-    ? `${l.PlayerName} Anytime TD`
-    : `${l.PlayerName} O ${l.Line || '0.5'} ${lbl}`;
-  l.Selection = sel.trim();
-  document.getElementById(`legSel-${idx}`).value = l.Selection;
-}
-
-function recalcModalOdds() {
-  let dec = 1;
-  DRAFT_LEGS.forEach(l => {
-    const o = Number(l.Odds || -110);
-    dec *= o > 0 ? (1 + o / 100) : (1 + 100 / Math.abs(o));
-  });
-  const am = dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
-  const oddsEl = document.getElementById('modalCombinedOdds');
-  if (oddsEl) oddsEl.value = am;
-  recalcModalPayout();
-}
-
-function recalcModalPayout() {
-  const stake = Number(document.getElementById('modalStake').value || 0);
-  const odds = Number(document.getElementById('modalCombinedOdds').value || 100);
-  const dec = odds > 0 ? (1 + odds / 100) : (1 + 100 / Math.abs(odds));
-  document.getElementById('modalPayout').value = (stake * dec).toFixed(2);
-}
-
-async function fetchScheduleForWeek(week) {
-  if (isDemoMode()) return;
-  try {
-    const res = await fetch(`${API_URL}?api=1&action=schedule&week=${encodeURIComponent(week)}`);
-    const data = await res.json();
-    if (data && data.ok && data.schedule) {
-      MODAL_SCHEDULE = data.schedule.games || [];
-      renderParlayModalBody(week, document.getElementById('modalStake').value);
-    }
-  } catch (e) {}
-}
-
-async function submitNewParlay() {
-  const pin = document.getElementById('modalPin').value.trim();
-  if (pin) localStorage.setItem(PIN_KEY, pin);
-  const payload = {
-    action: 'save_parlay',
-    pin: pin,
-    parlay: {
-      Week: Number(document.getElementById('modalWeek').value || 1),
-      Title: document.getElementById('modalTitle').value.trim(),
-      Stake: Number(document.getElementById('modalStake').value || 40),
-      CombinedOdds: Number(document.getElementById('modalCombinedOdds').value || 100),
-      ProjectedPayout: Number(document.getElementById('modalPayout').value || 0)
-    },
-    legs: DRAFT_LEGS
-  };
-  await postAction(payload, () => {
-    closeParlayModal();
-    showToast('Parlay saved!');
-  });
-}
-
-// ============================================================================
 // TICKET EDIT, MANUAL GRADE, CASHOUT SPLIT & COPY DK SLIP
 // ============================================================================
 
 function copyDkSlip(parlayId) {
   const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
   if (!p) return;
+  const locked = (p.legs || []).filter(l => isLegLocked(l));
   const lines = [
     `🤡 ${p.Title} ($${p.Stake} · ${formatOdds(p.CombinedOdds)})`,
-    ...(p.legs || []).map(l => `• ${l.Picker}: ${l.Selection} (${formatOdds(l.Odds)})`)
+    ...locked.map(l => `• ${l.Picker}: ${l.Selection} (${formatOdds(l.Odds)})`)
   ];
   navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('DraftKings slip copied!'));
 }
@@ -938,6 +1445,7 @@ function openTicketModal(parlayId) {
   const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
   if (!p) return;
   const savedPin = localStorage.getItem(PIN_KEY) || '';
+  document.getElementById('ticketModalTitle').textContent = '✏️ Edit Placed Bet';
   document.getElementById('ticketModalBody').innerHTML = `
     <div class="grid grid-cols-2 gap-2.5 text-xs">
       <div>
@@ -998,13 +1506,11 @@ async function submitTicketUpdate(parlayId) {
 async function quickGradeLeg(legId, currentStatus) {
   const next = currentStatus === 'HIT' ? 'MISS' : (currentStatus === 'MISS' ? 'PUSH' : 'HIT');
   let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin && !isDemoMode()) {
+  if (!pin) {
     pin = prompt('Enter Group PIN to override leg:') || '';
     if (pin) localStorage.setItem(PIN_KEY, pin);
   }
-  await postAction({ action: 'grade_leg', pin: pin, legId: legId, override: next }, () => {
-    showToast(`Marked leg ${next}`);
-  });
+  await postAction({ action: 'grade_leg', pin: pin, legId: legId, override: next }, () => showToast(`Marked leg ${next}`));
 }
 
 function openSplitModal() {
@@ -1017,7 +1523,7 @@ function closeSplitModal() {
 
 async function submitCashoutSplit() {
   let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin && !isDemoMode()) {
+  if (!pin) {
     pin = prompt('Enter Group PIN to record cashout split:') || '';
     if (pin) localStorage.setItem(PIN_KEY, pin);
   }
@@ -1033,11 +1539,6 @@ async function submitCashoutSplit() {
 }
 
 async function postAction(payload, onSuccess) {
-  if (isDemoMode()) {
-    showToast('Demo Mode: connect Apps Script URL to save');
-    if (onSuccess) onSuccess();
-    return;
-  }
   try {
     setSyncing(true);
     const res = await fetch(API_URL, {
@@ -1060,7 +1561,7 @@ async function postAction(payload, onSuccess) {
 }
 
 // ============================================================================
-// HELPERS & DEMO DATA
+// HELPERS
 // ============================================================================
 
 function formatOdds(o) {
@@ -1071,67 +1572,6 @@ function formatOdds(o) {
 
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-}
-
-function buildDemoState() {
-  return {
-    meta: { seasonYear: 2026, players: ['Alex', 'Mike', 'Fanton', 'Jordy'], currentWeek: 12, syncedAt: new Date().toISOString() },
-    activeParlay: {
-      ParlayId: 'DEMO-12', Season: 2026, Week: 12, Date: '2026-11-29', Title: 'Week 12 Thanksgiving Sweat',
-      Stake: 40, CombinedOdds: 1180, ProjectedPayout: 512, ActualPayout: 0, Status: 'OPEN', FundingSource: 'HOUSE_MONEY',
-      _sweat: { total: 4, hit: 3, miss: 0, live: 1, pending: 0, sweatState: 'ONE_AWAY' },
-      legs: [
-        { LegId: 'L1', Picker: 'Alex', Matchup: 'BUF @ DET', MarketType: 'PLAYER_PROP', Selection: 'Josh Allen O 245.5 Pass Yds', Odds: -115, LiveValue: '274 / 245.5 Pass Yds', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'CASHED (274 Pass Yds) ✅' } },
-        { LegId: 'L2', Picker: 'Mike', Matchup: 'KC @ LAC', MarketType: 'SPREAD', Selection: 'KC -3.5', Odds: -110, LiveValue: '27-20 (-3.5)', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'Covering by +3.5 · Final' } },
-        { LegId: 'L3', Picker: 'Fanton', Matchup: 'BAL @ CIN', MarketType: 'TOTAL_OVER', Selection: 'BAL @ CIN O 48.5', Odds: -110, LiveValue: '51 / 48.5', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'CASHED (51 pts) ✅' } },
-        { LegId: 'L4', Picker: 'Jordy', Matchup: 'SF @ GB', MarketType: 'PLAYER_PROP', Selection: 'Christian McCaffrey O 74.5 Rush Yds', Odds: 115, LiveValue: '66 / 74.5 Rush Yds', Status: 'LIVE', _sweat: { progressPct: 89, sweatLabel: 'Needs 8.5 Rush Yds · Q4 6:12' } }
-      ]
-    },
-    parlays: [
-      { ParlayId: 'DEMO-12', Week: 12, Title: 'Week 12 Thanksgiving Sweat', Stake: 40, CombinedOdds: 1180, ProjectedPayout: 512, Status: 'OPEN', legs: [] },
-      { ParlayId: 'DEMO-11', Week: 11, Title: 'Week 11 Sunday Slate', Stake: 40, CombinedOdds: 940, ProjectedPayout: 416, ActualPayout: 416, Status: 'WON', legs: [
-        { Picker: 'Alex', Selection: 'DET -6.5', Odds: -110, Status: 'HIT' },
-        { Picker: 'Mike', Selection: 'Saquon Anytime TD', Odds: -120, Status: 'HIT' },
-        { Picker: 'Fanton', Selection: 'LAR @ SEA O 46.5', Odds: -110, Status: 'HIT' },
-        { Picker: 'Jordy', Selection: 'MIN ML', Odds: 135, Status: 'HIT' }
-      ]}
-    ],
-    bankroll: {
-      currentHousePot: 336, freeParlaysRemaining: 8, remainderBetAvailable: 0, nextSuggestedStake: 40,
-      totalBuyIns: 120, perPersonOutOfPocket: 30, netProfit: 216, roiPct: 180, longestHouseMoneyStreak: 4,
-      series: [
-        { label: 'W8', housePot: 0, outOfPocket: 40 },
-        { label: 'W9', housePot: 0, outOfPocket: 80 },
-        { label: 'W10', housePot: 376, outOfPocket: 120 },
-        { label: 'W11', housePot: 376, outOfPocket: 120 },
-        { label: 'W12', housePot: 336, outOfPocket: 120 }
-      ],
-      ledger: [
-        { Date: '2026-11-29', Type: 'WAGER', Amount: -40, PotAfter: 336, Notes: 'House Money bet on Week 12 Thanksgiving Sweat' },
-        { Date: '2026-11-22', Type: 'PAYOUT', Amount: 416, PotAfter: 376, Notes: 'Parlay Hit! +$416' }
-      ]
-    },
-    analytics: {
-      awards: {
-        sharpest: { name: 'Alex', value: '+2.4 vs exp' },
-        biggestBozo: { name: 'Jordy', value: '3 sole kills' },
-        sniper: { name: 'Alex', value: '75% (9-3)' },
-        longshotKing: { name: 'Fanton', value: '+240 hit' }
-      },
-      players: [
-        { name: 'Alex', wins: 9, losses: 3, pushes: 0, hitRatePct: 75, avgOdds: -108, valueAdded: 2.4, soloRoiPct: 41.2, soleBozoCount: 0, currentStreak: 'W4', bestLegHit: { odds: 135, selection: 'HOU ML' }, worstChalkBust: { odds: -145, selection: 'KC ML' }, byMarket: { ML: { wins: 4, losses: 1, hitRatePct: 80 }, PLAYER_PROP: { wins: 5, losses: 2, hitRatePct: 71.4 } }, recentLegs: [] },
-        { name: 'Fanton', wins: 7, losses: 5, pushes: 0, hitRatePct: 58.3, avgOdds: 112, valueAdded: 1.3, soloRoiPct: 24.5, soleBozoCount: 1, currentStreak: 'W2', bestLegHit: { odds: 240, selection: 'Jamarr Chase 2+ TD' }, worstChalkBust: { odds: -115, selection: 'SF -3' }, byMarket: {}, recentLegs: [] },
-        { name: 'Mike', wins: 7, losses: 5, pushes: 0, hitRatePct: 58.3, avgOdds: -112, valueAdded: 0.6, soloRoiPct: 11.4, soleBozoCount: 1, currentStreak: 'W1', bestLegHit: { odds: 110, selection: 'Saquon O 85.5' }, worstChalkBust: { odds: -130, selection: 'DAL ML' }, byMarket: {}, recentLegs: [] },
-        { name: 'Jordy', wins: 5, losses: 7, pushes: 0, hitRatePct: 41.7, avgOdds: 105, valueAdded: -0.9, soloRoiPct: -18.5, soleBozoCount: 3, currentStreak: 'L1', bestLegHit: { odds: 165, selection: 'Bears +4.5' }, worstChalkBust: { odds: -220, selection: 'Ravens ML' }, byMarket: {}, recentLegs: [] }
-      ]
-    },
-    nflSchedule: {
-      week: 12,
-      games: [
-        { eventId: '401671700', shortName: 'SF @ GB', detail: 'Q4 6:12', away: { abbr: 'SF' }, home: { abbr: 'GB' }, odds: { awayMl: 120, homeMl: -142, awaySpread: 2.5, homeSpread: -2.5, overUnder: 47.5, overOdds: -110, underOdds: -110 } }
-      ]
-    }
-  };
 }
 </script>
 </body>
