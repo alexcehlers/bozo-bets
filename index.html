@@ -455,10 +455,10 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
         : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400')));
   const barCls = st === 'HIT' ? 'bg-emerald-500' : (st === 'MISS' ? 'bg-rose-500' : 'bg-indigo-500');
 
-  const controls = (isBuilding || st === 'PENDING')
+  const controls = isBuilding
     ? `<div class="flex items-center space-x-2">
          <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold">✏️ Change</button>
-         <button type="button" onclick="unlockLeg('${leg.LegId}', '${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🔓 Unlock Pick</button>
+         <button type="button" onclick="clearPick('${leg.LegId}', '${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🗑️ Clear Pick</button>
        </div>`
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
@@ -1212,9 +1212,9 @@ async function confirmLockLeg() {
   });
 }
 
-async function unlockLeg(legId, pickerName) {
-  if (!confirm(`Unlock ${pickerName || 'this'}'s pick so they can choose a new leg?`)) return;
-  await postAction({ action: 'unlock_leg', legId: legId }, () => showToast('Pick unlocked!'));
+async function clearPick(legId, pickerName) {
+  if (!confirm(`Clear ${pickerName || 'this'}'s pick?`)) return;
+  await postAction({ action: 'unlock_leg', legId: legId, clear: true }, () => showToast('Pick cleared!'));
 }
 
 async function startWeeklyParlay() {
