@@ -790,33 +790,47 @@ function renderGameHub(body) {
     const altItems = (altsData && altsData.items) || [];
 
     tabContent = `
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="text-xs font-bold uppercase text-slate-400">Main DraftKings Lines (Tap to Customize &amp; Lock)</div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? -3.5}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Spread</div>
-            <div class="font-black text-white">${g.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : (o.awaySpread ?? '—')} <span class="text-emerald-400 font-mono">${formatOdds(o.awaySpreadOdds ?? -110)}</span></div>
-          </button>
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? 3.5}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Spread</div>
-            <div class="font-black text-white">${g.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : (o.homeSpread ?? '—')} <span class="text-emerald-400 font-mono">${formatOdds(o.homeSpreadOdds ?? -110)}</span></div>
-          </button>
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? 44.5}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Total Over</div>
-            <div class="font-black text-white">Over ${o.overUnder ?? '—'} <span class="text-emerald-400 font-mono">${formatOdds(o.overOdds ?? -110)}</span></div>
-          </button>
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? 44.5}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Total Under</div>
-            <div class="font-black text-white">Under ${o.overUnder ?? '—'} <span class="text-emerald-400 font-mono">${formatOdds(o.underOdds ?? -110)}</span></div>
-          </button>
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Moneyline</div>
-            <div class="font-black text-white">${g.away.abbr} ML <span class="text-emerald-400 font-mono">${formatOdds(o.awayMl ?? -110)}</span></div>
-          </button>
-          <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left">
-            <div class="text-slate-400">Moneyline</div>
-            <div class="font-black text-white">${g.home.abbr} ML <span class="text-emerald-400 font-mono">${formatOdds(o.homeMl ?? -110)}</span></div>
-          </button>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Point Spread</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? -3.5}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">${g.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : (o.awaySpread ?? '—')}</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.awaySpreadOdds ?? -110)}</span>
+            </button>
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? 3.5}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">${g.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : (o.homeSpread ?? '—')}</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.homeSpreadOdds ?? -110)}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Game Total (O/U ${o.overUnder ?? '—'})</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? 44.5}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">O ${o.overUnder ?? '—'}</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.overOdds ?? -110)}</span>
+            </button>
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? 44.5}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">U ${o.overUnder ?? '—'}</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.underOdds ?? -110)}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Moneyline</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">${g.away.abbr} ML</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.awayMl ?? -110)}</span>
+            </button>
+            <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between">
+              <span class="font-black text-white">${g.home.abbr} ML</span>
+              <span class="text-emerald-400 font-mono font-bold">${formatOdds(o.homeMl ?? -110)}</span>
+            </button>
+          </div>
         </div>
 
         <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
@@ -847,7 +861,8 @@ function renderGameHub(body) {
       { id: 'receiving', label: 'Receiving (2cr)' }
     ];
     const cacheObj = PROP_CACHE[`${dkId || g.eventId}_${NAV_PROP_CAT}`];
-    const items = cacheObj ? (cacheObj.items || []).filter(i => !NAV_SEARCH || i.playerName.toLowerCase().includes(NAV_SEARCH.toLowerCase())) : null;
+    const rawItems = cacheObj ? (cacheObj.items || []).filter(i => !NAV_SEARCH || i.playerName.toLowerCase().includes(NAV_SEARCH.toLowerCase())) : null;
+    const grouped = rawItems ? groupPropsByStatAndPlayer(rawItems) : null;
 
     tabContent = `
       <div class="flex space-x-1.5">
@@ -857,15 +872,30 @@ function renderGameHub(body) {
           </button>`).join('')}
       </div>
       <input type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; renderNavigator();" placeholder="Search player props..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-      <div class="space-y-2">
-        ${!items ? '<div class="p-6 text-center text-xs text-slate-400">Loading DraftKings props...</div>' : (items.length ? items.map(i => `
-          <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs transition">
-            <div class="text-left">
-              <div class="font-bold text-white">${escapeHtml(i.playerName)}</div>
-              <div class="text-[11px] text-slate-400">${i.direction === 'OVER' ? 'Over' : 'Under'} ${i.line} ${escapeHtml(i.statLabel)}</div>
-            </div>
-            <span class="font-mono font-black text-emerald-400">${formatOdds(i.odds)}</span>
-          </button>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No props available for this category yet (try Custom).</div>')}
+      <div class="space-y-3">
+        ${!grouped ? '<div class="p-6 text-center text-xs text-slate-400">Loading DraftKings props...</div>' : (grouped.length ? grouped.map(sec => `
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">${escapeHtml(sec.statLabel)}</div>
+            ${sec.rows.map(r => `
+              <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-xs text-white truncate">${escapeHtml(r.playerName)}</div>
+                  <div class="text-[11px] text-slate-400">O/U ${r.line} ${escapeHtml(r.statLabel)}</div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 shrink-0 w-40">
+                  ${r.over ? `
+                    <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.over).replace(/"/g, '&quot;')})" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center transition active:scale-95">
+                      <div class="text-[10px] font-bold text-white">O ${r.line}</div>
+                      <div class="text-[10px] font-mono font-bold text-emerald-400">${formatOdds(r.over.odds)}</div>
+                    </button>` : '<div class="py-1.5 px-2 rounded-lg bg-slate-950/40 border border-slate-800/50 text-center text-[10px] text-slate-600 flex items-center justify-center">—</div>'}
+                  ${r.under ? `
+                    <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.under).replace(/"/g, '&quot;')})" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center transition active:scale-95">
+                      <div class="text-[10px] font-bold text-white">U ${r.line}</div>
+                      <div class="text-[10px] font-mono font-bold text-emerald-400">${formatOdds(r.under.odds)}</div>
+                    </button>` : '<div class="py-1.5 px-2 rounded-lg bg-slate-950/40 border border-slate-800/50 text-center text-[10px] text-slate-600 flex items-center justify-center">—</div>'}
+                </div>
+              </div>`).join('')}
+          </div>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No props available for this category yet (try Custom).</div>')}
       </div>`;
   } else {
     tabContent = renderCustomLegBuilder(g);
@@ -884,6 +914,23 @@ function renderGameHub(body) {
     </div>
     ${tabContent}
   `;
+}
+
+function groupPropsByStatAndPlayer(items) {
+  const byStat = {};
+  (items || []).forEach(it => {
+    const sKey = it.statKey || 'OTHER';
+    if (!byStat[sKey]) byStat[sKey] = { statKey: sKey, statLabel: it.statLabel || sKey, map: {}, rows: [] };
+    const rowKey = `${it.playerName}__${it.line}`;
+    if (!byStat[sKey].map[rowKey]) {
+      const row = { playerName: it.playerName, statKey: sKey, statLabel: it.statLabel || sKey, line: it.line, over: null, under: null };
+      byStat[sKey].map[rowKey] = row;
+      byStat[sKey].rows.push(row);
+    }
+    if (String(it.direction).toUpperCase() === 'UNDER') byStat[sKey].map[rowKey].under = it;
+    else byStat[sKey].map[rowKey].over = it;
+  });
+  return Object.values(byStat);
 }
 
 function renderAltLinesPreview(g, altItems) {
@@ -1028,15 +1075,13 @@ function updateSlipLine(newLineVal) {
   renderSlipBody();
 }
 
-function toggleSlipDirection() {
-  if (SLIP_DRAFT.MarketType === 'TOTAL_OVER') {
-    SLIP_DRAFT.MarketType = 'TOTAL_UNDER';
-    SLIP_DRAFT.Direction = 'UNDER';
-  } else if (SLIP_DRAFT.MarketType === 'TOTAL_UNDER') {
-    SLIP_DRAFT.MarketType = 'TOTAL_OVER';
-    SLIP_DRAFT.Direction = 'OVER';
+function setSlipDirection(dir) {
+  const d = String(dir).toUpperCase();
+  if (SLIP_DRAFT.MarketType === 'TOTAL_OVER' || SLIP_DRAFT.MarketType === 'TOTAL_UNDER') {
+    SLIP_DRAFT.MarketType = d === 'UNDER' ? 'TOTAL_UNDER' : 'TOTAL_OVER';
+    SLIP_DRAFT.Direction = d;
   } else if (SLIP_DRAFT.MarketType === 'PLAYER_PROP') {
-    SLIP_DRAFT.Direction = SLIP_DRAFT.Direction === 'OVER' ? 'UNDER' : 'OVER';
+    SLIP_DRAFT.Direction = d;
   }
   SLIP_DRAFT.Odds = estimateAltOddsClient(SLIP_DRAFT.MarketType, SLIP_DRAFT.BaseLine, SLIP_DRAFT.BaseOdds, SLIP_DRAFT.Line, SLIP_DRAFT.Direction, SLIP_DRAFT.StatKey);
   SLIP_DRAFT.Selection = buildDraftSelection(SLIP_DRAFT);
@@ -1106,9 +1151,13 @@ function renderSlipBody() {
 
     ${canEditLine ? `
       <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-400">Edit Line / Spread / Total</span>
-          ${canToggleDir ? `<button type="button" onclick="toggleSlipDirection()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-[11px] font-bold">${d.Direction === 'UNDER' ? 'Under ⇄ Over' : 'Over ⇄ Under'}</button>` : ''}
+          ${canToggleDir ? `
+            <div class="grid grid-cols-2 bg-slate-900 border border-slate-700 rounded-xl p-0.5 text-[11px] font-bold">
+              <button type="button" onclick="setSlipDirection('OVER')" class="px-3 py-1 rounded-lg transition ${d.Direction !== 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Over</button>
+              <button type="button" onclick="setSlipDirection('UNDER')" class="px-3 py-1 rounded-lg transition ${d.Direction === 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Under</button>
+            </div>` : ''}
         </div>
         <div class="flex items-center space-x-2">
           <button type="button" onclick="stepSlipLine(${-step})" class="h-11 w-14 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-lg text-white">−</button>
