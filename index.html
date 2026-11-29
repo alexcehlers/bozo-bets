@@ -47,6 +47,9 @@
           <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="h-10 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
             <span>🏈</span><span>NFL Lines</span>
           </button>
+          <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+            <span>🔔</span>
+          </button>
           <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           </button>
@@ -196,7 +199,7 @@ let SLIP_DRAFT = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then(() => refreshPushBellState()).catch(() => {});
   }
   const cached = localStorage.getItem(CACHE_KEY);
   if (cached) {
@@ -1589,6 +1592,79 @@ function formatOdds(o) {
 
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+async function refreshPushBellState() {
+  const btn = document.getElementById('pushBtn');
+  if (!btn || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    btn.className = sub
+      ? 'h-10 w-10 bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 rounded-xl border border-emerald-500/50 flex items-center justify-center transition active:scale-95'
+      : 'h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95';
+  } catch (_) {}
+}
+
+async function togglePushAlerts() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    showToast('Add Bozo Bets to your Home Screen first to enable iOS push alerts!');
+    return;
+  }
+  const vapidKey = APP_STATE && APP_STATE.meta && APP_STATE.meta.vapidPublicKey;
+  if (!vapidKey) {
+    showToast('Wait a moment for app sync, then try again.');
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      await existing.unsubscribe();
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'unsubscribe_push', endpoint: existing.endpoint })
+      });
+      await refreshPushBellState();
+      showToast('Push alerts turned off');
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showToast('Notification permission denied');
+      return;
+    }
+
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidKey)
+    });
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'subscribe_push',
+        subscription: sub.toJSON(),
+        picker: MY_NAME,
+        userAgent: navigator.userAgent
+      })
+    });
+    await refreshPushBellState();
+    showToast('🔔 Subscribed! You\'ll get pinged when all 4 legs lock.');
+  } catch (err) {
+    showToast('Could not enable push alerts');
+  }
 }
 </script>
 </body>
