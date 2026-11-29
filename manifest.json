@@ -1,0 +1,17 @@
+{
+  "name": "Bozo Bets — NFL Parlay Tracker",
+  "short_name": "Bozo Bets",
+  "description": "4-man NFL parlay sweat tracker, house money bankroll, and Bozo Index.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

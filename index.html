@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-slate-900">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bozo Bets">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Bozo Bets — NFL Parlay Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html { color-scheme: dark; background-color: #0f172a; margin: 0; padding: 0; }
+    body { background-color: #020617; margin: 0; padding: 0; }
+    .app-header { padding-top: env(safe-area-inset-top, 0px); }
+    @media (display-mode: standalone) {
+      .app-header { padding-top: calc(env(safe-area-inset-top, 0px) + 18px); }
+    }
+    @keyframes pulse-fast { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .animate-pulse-fast { animation: pulse-fast 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-28 font-sans antialiased selection:bg-indigo-500">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-md app-header">
+    <div class="max-w-xl mx-auto px-4 pt-2 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <span class="text-2xl shrink-0" aria-hidden="true">🤡</span>
+          <div class="min-w-0">
+            <h1 class="font-black text-lg tracking-tight leading-tight text-white">Bozo Bets</h1>
+            <div class="flex items-center space-x-1.5 mt-0.5 text-xs font-medium text-slate-400">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-fast shrink-0"></span>
+              <span id="subHeader" class="text-indigo-300 font-semibold truncate">Loading NFL...</span>
+              <span id="syncTime" class="text-slate-500 font-mono shrink-0"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+          <button type="button" onclick="openParlayModal()" class="h-10 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
+            <span>＋</span><span>New Bet</span>
+          </button>
+          <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Demo Mode Banner -->
+  <div id="demoBanner" class="hidden max-w-xl mx-auto px-4 pt-3">
+    <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
+      <span>🧪 <strong>Demo Mode</strong> — Connect your Apps Script <code class="font-mono text-amber-300">API_URL</code> to go live.</span>
+      <button type="button" onclick="document.getElementById('demoBanner').classList.add('hidden')" class="text-amber-300 font-bold">✕</button>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-white shadow-xl"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+    <!-- TAB 1: LIVE SWEAT -->
+    <section id="tab-sweat" class="space-y-4"></section>
+
+    <!-- TAB 2: BANKROLL -->
+    <section id="tab-bankroll" class="hidden space-y-4"></section>
+
+    <!-- TAB 3: BOZO INDEX -->
+    <section id="tab-bozo" class="hidden space-y-4"></section>
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
+      <button type="button" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
+        <span class="text-lg">🔥</span>
+        <span class="text-[11px]">Sweat</span>
+      </button>
+      <button type="button" onclick="switchTab('bankroll')" id="nav-bankroll" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
+        <span class="text-lg">💰</span>
+        <span class="text-[11px]">Bankroll</span>
+      </button>
+      <button type="button" onclick="switchTab('bozo')" id="nav-bozo" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
+        <span class="text-lg">🤡</span>
+        <span class="text-[11px]">Bozo Index</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Parlay Modal -->
+  <div id="parlayModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeParlayModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3 flex items-center justify-between">
+        <h3 id="parlayModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">➕ New Bozo Parlay</h3>
+        <button type="button" onclick="closeParlayModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="parlayModalBody" class="px-5 py-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Edit Placed Ticket / Early Cashout Modal -->
+  <div id="ticketModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeTicketModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl p-5 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">✏️ Edit Placed Bet</h3>
+        <button type="button" onclick="closeTicketModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="ticketModalBody" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Player Deep-Dive Modal -->
+  <div id="playerModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closePlayerModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[88dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-3 pb-3 flex items-center justify-between">
+        <h3 id="playerModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">Player Breakdown</h3>
+        <button type="button" onclick="closePlayerModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="playerModalBody" class="px-5 py-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Cashout Split Modal -->
+  <div id="splitModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeSplitModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl p-5 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-black text-sm uppercase tracking-wider text-emerald-400">💸 Split / Withdraw House Money</h3>
+        <button type="button" onclick="closeSplitModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Total Amount to Withdraw ($)</label>
+          <input id="splitAmount" type="number" step="0.01" placeholder="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Notes</label>
+          <input id="splitNotes" type="text" placeholder="Venmo payout split" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+        </div>
+        <button type="button" onclick="submitCashoutSplit()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">Record Split</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
+const CACHE_KEY = 'bozo_bets_cache_v1';
+const PIN_KEY = 'bozo_bets_pin_v1';
+
+const STAT_LABELS = {
+  PASS_YDS: 'Pass Yds',
+  PASS_TDS: 'Pass TDs',
+  INTERCEPTIONS: 'INTs',
+  RUSH_YDS: 'Rush Yds',
+  RUSH_TDS: 'Rush TDs',
+  REC_YDS: 'Rec Yds',
+  RECEPTIONS: 'Receptions',
+  REC_TDS: 'Rec TDs',
+  RUSH_REC_YDS: 'Rush+Rec Yds',
+  ANYTIME_TD: 'Anytime TD'
+};
+
+let APP_STATE = null;
+let CURRENT_TAB = 'sweat';
+let BOZO_SEASON_FILTER = 'ALL';
+let MODAL_SCHEDULE = [];
+let MODAL_MARKETS = {};
+let DRAFT_LEGS = [];
+
+// ============================================================================
+// INIT & DATA FETCHING
+// ============================================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  const cached = localStorage.getItem(CACHE_KEY);
+  if (cached) {
+    try {
+      APP_STATE = JSON.parse(cached);
+      renderAll();
+    } catch (e) {}
+  }
+  loadDashboard();
+});
+
+function isDemoMode() {
+  return !API_URL || API_URL.indexOf('YOUR_APPS_SCRIPT') !== -1;
+}
+
+async function loadDashboard(seasonFilter) {
+  const filter = seasonFilter || BOZO_SEASON_FILTER || 'ALL';
+  if (isDemoMode()) {
+    document.getElementById('demoBanner').classList.remove('hidden');
+    APP_STATE = buildDemoState();
+    renderAll();
+    return;
+  }
+
+  try {
+    setSyncing(true);
+    const url = `${API_URL}?api=1&season=${encodeURIComponent(filter)}&_t=${Date.now()}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.ok) {
+      APP_STATE = data;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      renderAll();
+    } else {
+      showToast('Failed to load dashboard');
+    }
+  } catch (err) {
+    showToast('Offline — showing cached data');
+  } finally {
+    setSyncing(false);
+  }
+}
+
+function manualRefresh() {
+  loadDashboard();
+}
+
+function setSyncing(busy) {
+  const dot = document.getElementById('syncDot');
+  dot.className = busy
+    ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0'
+    : 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse-fast shrink-0';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+// ============================================================================
+// TAB SWITCHING & RENDER ORCHESTRATION
+// ============================================================================
+
+function switchTab(tab) {
+  CURRENT_TAB = tab;
+  ['sweat', 'bankroll', 'bozo'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+    const nav = document.getElementById(`nav-${t}`);
+    nav.className = t === tab
+      ? 'flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold'
+      : 'flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold';
+  });
+}
+
+function renderAll() {
+  if (!APP_STATE) return;
+  const meta = APP_STATE.meta || {};
+  document.getElementById('subHeader').textContent = `NFL ${meta.seasonYear || 2026} · Week ${meta.currentWeek || 1}`;
+  if (meta.syncedAt) {
+    const d = new Date(meta.syncedAt);
+    document.getElementById('syncTime').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  renderSweatTab();
+  renderBankrollTab();
+  renderBozoTab();
+}
+
+// ============================================================================
+// TAB 1: LIVE SWEAT
+// ============================================================================
+
+function renderSweatTab() {
+  const container = document.getElementById('tab-sweat');
+  const active = APP_STATE.activeParlay;
+  const parlays = APP_STATE.parlays || [];
+
+  if (!active) {
+    container.innerHTML = `
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-3">
+        <div class="text-4xl">🏈</div>
+        <div class="font-bold text-white">No Parlays Logged Yet</div>
+        <p class="text-xs text-slate-400">Tap <strong>+ New Bet</strong> above to pick 4 NFL legs and start the sweat.</p>
+      </div>`;
+    return;
+  }
+
+  const sweat = active._sweat || { total: active.legs.length, hit: 0, miss: 0, live: 0, pending: 0, sweatState: 'ALIVE' };
+  const badge = getSweatBadge(sweat.sweatState, active.Status);
+  const fundingLabel = active.FundingSource === 'RELOAD'
+    ? '💸 $10/ea Reload'
+    : (active.FundingSource === 'REMAINDER_POT' ? '🏦 Remainder Pot' : '🏦 House Money');
+
+  const legPillsHtml = (active.legs || []).map(l => {
+    const color = l.Status === 'HIT' ? 'bg-emerald-500' : (l.Status === 'MISS' ? 'bg-rose-500' : (l.Status === 'LIVE' ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'));
+    return `<div class="h-2 flex-1 rounded-full ${color}"></div>`;
+  }).join('');
+
+  const legsHtml = (active.legs || []).map(l => renderLegCard(l)).join('');
+
+  const pastParlays = parlays.filter(p => p.ParlayId !== active.ParlayId);
+  const historyHtml = pastParlays.length ? `
+    <div class="space-y-2.5 pt-2">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Recent Parlays</h3>
+      ${pastParlays.map(p => renderHistoryCard(p)).join('')}
+    </div>` : '';
+
+  container.innerHTML = `
+    <!-- Active Parlay Hero -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide ${badge.cls}">${badge.label}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${fundingLabel}</span>
+          </div>
+          <h2 class="font-black text-lg text-white mt-2">${escapeHtml(active.Title || 'Week ' + active.Week + ' Parlay')}</h2>
+          <p class="text-xs text-slate-400">Week ${active.Week} · ${active.Date || ''}</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs font-mono text-indigo-300 font-bold">${formatOdds(active.CombinedOdds)}</div>
+          <div class="text-xl font-black text-white">$${active.Stake} → <span class="text-emerald-400">$${Number(active.ActualPayout || active.ProjectedPayout || 0).toFixed(0)}</span></div>
+        </div>
+      </div>
+
+      <!-- 4-Segment Progress Bar -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-[11px] font-semibold text-slate-400">
+          <span>${sweat.hit} of ${sweat.total} Legs Cashed</span>
+          <span>${sweat.live} Live · ${sweat.pending} Pending</span>
+        </div>
+        <div class="flex space-x-1.5">${legPillsHtml}</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+          <span>📋</span><span>Copy DK Slip</span>
+        </button>
+        <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+          <span>✏️</span><span>Edit Bet / Cashout</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Friend Leg Cards -->
+    <div class="space-y-3">
+      ${legsHtml}
+    </div>
+
+    ${historyHtml}
+  `;
+}
+
+function renderLegCard(leg) {
+  const st = String(leg.Status || 'PENDING').toUpperCase();
+  const sw = leg._sweat || { progressPct: st === 'HIT' ? 100 : 0, sweatLabel: st };
+  const borderCls = st === 'HIT' ? 'border-emerald-500/40 bg-emerald-950/10'
+    : (st === 'MISS' ? 'border-rose-500/40 bg-rose-950/10'
+      : (st === 'LIVE' ? 'border-amber-500/40 bg-slate-900' : 'border-slate-800 bg-slate-900'));
+  const badgeCls = st === 'HIT' ? 'bg-emerald-500/20 text-emerald-300'
+    : (st === 'MISS' ? 'bg-rose-500/20 text-rose-300'
+      : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'));
+  const barCls = st === 'HIT' ? 'bg-emerald-500' : (st === 'MISS' ? 'bg-rose-500' : 'bg-indigo-500');
+
+  return `
+    <div class="border ${borderCls} rounded-2xl p-4 space-y-2.5 shadow-sm">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
+            <span class="text-xs text-slate-400 truncate">${escapeHtml(leg.Matchup || 'NFL')}</span>
+          </div>
+          <div class="font-bold text-sm text-white mt-1.5">${escapeHtml(leg.Selection)}</div>
+        </div>
+        <div class="text-right shrink-0 space-y-1">
+          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${st}</span>
+          <div class="text-xs font-mono font-bold text-slate-300">${formatOdds(leg.Odds)}</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Sweat Callout -->
+      <div class="space-y-1">
+        <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+          <div class="h-full ${barCls} transition-all duration-300" style="width: ${Math.min(100, Math.max(0, sw.progressPct || 0))}%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}</span>
+          <div class="flex items-center space-x-2">
+            <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
+            <button type="button" onclick="quickGradeLeg('${leg.LegId}', '${st}')" class="text-slate-500 hover:text-indigo-300 font-semibold underline">Grade</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderHistoryCard(p) {
+  const st = String(p.Status || 'OPEN').toUpperCase();
+  const icon = st === 'WON' ? '💰' : (st === 'CASHOUT' ? '💵' : (st === 'LOST' ? '💀' : '⏳'));
+  const legsMini = (p.legs || []).map(l => {
+    const dot = l.Status === 'HIT' ? '✅' : (l.Status === 'MISS' ? '💀' : '⏳');
+    return `<div class="flex justify-between text-xs py-1 border-b border-slate-800/60 last:border-0">
+      <span class="text-slate-300"><strong>${escapeHtml(l.Picker)}:</strong> ${escapeHtml(l.Selection)}</span>
+      <span class="shrink-0 ml-2 font-mono">${dot} ${formatOdds(l.Odds)}</span>
+    </div>`;
+  }).join('');
+
+  return `
+    <details class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 group">
+      <summary class="flex items-center justify-between cursor-pointer list-none">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <span class="text-lg">${icon}</span>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-white truncate">${escapeHtml(p.Title || 'Week ' + p.Week)}</div>
+            <div class="text-[11px] text-slate-400">Wk ${p.Week} · Stake $${p.Stake} · ${formatOdds(p.CombinedOdds)}</div>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs font-black ${st === 'WON' || st === 'CASHOUT' ? 'text-emerald-400' : (st === 'LOST' ? 'text-rose-400' : 'text-slate-300')}">
+            ${st === 'WON' || st === 'CASHOUT' ? '+$' + p.ActualPayout : (st === 'LOST' ? '-$' + p.Stake : st)}
+          </div>
+          <div class="text-[10px] text-slate-500">Tap to expand</div>
+        </div>
+      </summary>
+      <div class="mt-3 pt-2 border-t border-slate-800 space-y-1">
+        ${legsMini}
+        <div class="pt-2 flex justify-end space-x-2">
+          <button type="button" onclick="openTicketModal('${p.ParlayId}')" class="text-[11px] text-indigo-400 font-semibold">Edit Ticket</button>
+        </div>
+      </div>
+    </details>`;
+}
+
+function getSweatBadge(sweatState, status) {
+  if (status === 'WON' || sweatState === 'CASHED') return { label: '💰 CASHED', cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' };
+  if (status === 'CASHOUT' || sweatState === 'CASHOUT') return { label: '💵 CASHED OUT', cls: 'bg-teal-500/20 text-teal-300 border border-teal-500/40' };
+  if (status === 'LOST' || sweatState === 'BOZOD') return { label: '💀 BOZO\'D', cls: 'bg-rose-500/20 text-rose-300 border border-rose-500/40' };
+  if (sweatState === 'ONE_AWAY') return { label: '🚨 1 LEG AWAY!', cls: 'bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse' };
+  if (sweatState === 'SWEATING') return { label: '🔥 SWEATING', cls: 'bg-orange-500/20 text-orange-300 border border-orange-500/40' };
+  return { label: '⏳ UPCOMING', cls: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40' };
+}
+
+// ============================================================================
+// TAB 2: BANKROLL
+// ============================================================================
+
+function renderBankrollTab() {
+  const container = document.getElementById('tab-bankroll');
+  const br = APP_STATE.bankroll || {};
+
+  let potStatusBanner = '';
+  if (br.freeParlaysRemaining > 0) {
+    potStatusBanner = `<div class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+      🏦 ${br.freeParlaysRemaining} Free $40 Parlay${br.freeParlaysRemaining > 1 ? 's' : ''} Remaining on House Money
+    </div>`;
+  } else if (br.remainderBetAvailable > 0) {
+    potStatusBanner = `<div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+      🪙 Remainder Bet Ready: $${br.remainderBetAvailable} left in House Money (No reload needed yet!)
+    </div>`;
+  } else {
+    potStatusBanner = `<div class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">
+      💸 Pot Empty — Next Parlay Requires $10/person Reload ($40)
+    </div>`;
+  }
+
+  const chartSvg = buildBankrollSvg(br.series || []);
+  const ledgerRows = (br.ledger || []).slice(0, 30).map(tx => {
+    const isPos = Number(tx.Amount) > 0;
+    const amtStr = `${isPos ? '+' : '-'}$${Math.abs(Number(tx.Amount || 0)).toFixed(2).replace(/\.00$/, '')}`;
+    const amtCls = tx.Type === 'PAYOUT' ? 'text-emerald-400' : (tx.Type === 'BUY_IN' ? 'text-indigo-300' : 'text-slate-300');
+    return `
+      <div class="flex items-center justify-between py-2.5 border-b border-slate-800/70 last:border-0 text-xs">
+        <div class="min-w-0 pr-3">
+          <div class="font-bold text-slate-200 truncate">${escapeHtml(tx.Notes || tx.Type)}</div>
+          <div class="text-[11px] text-slate-500">${tx.Date || ''} · Pot: $${Number(tx.PotAfter || 0).toFixed(2).replace(/\.00$/, '')}</div>
+        </div>
+        <div class="font-mono font-bold shrink-0 ${amtCls}">${amtStr}</div>
+      </div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="bg-gradient-to-br from-slate-900 to-emerald-950/30 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">House Money Pot</div>
+          <div class="text-4xl font-black text-white mt-0.5">$${Number(br.currentHousePot || 0).toFixed(2).replace(/\.00$/, '')}</div>
+        </div>
+        <button type="button" onclick="openSplitModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
+          💸 Cashout Split
+        </button>
+      </div>
+
+      ${potStatusBanner}
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">In / Person</div>
+          <div class="text-base font-black text-white mt-0.5">$${Number(br.perPersonOutOfPocket || 0).toFixed(2).replace(/\.00$/, '')}</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Net Profit</div>
+          <div class="text-base font-black ${Number(br.netProfit) >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-0.5">
+            ${Number(br.netProfit) >= 0 ? '+' : '-'}$${Math.abs(Number(br.netProfit || 0)).toFixed(0)}
+          </div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">ROI / Streak</div>
+          <div class="text-base font-black text-indigo-300 mt-0.5">${br.roiPct || 0}% · ${br.longestHouseMoneyStreak || 0}w</div>
+        </div>
+      </div>
+    </div>
+
+    ${chartSvg}
+
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ledger</h3>
+      <div>${ledgerRows || '<p class="text-xs text-slate-500 py-2">No transactions yet.</p>'}</div>
+    </div>
+  `;
+}
+
+function buildBankrollSvg(series) {
+  if (!series || series.length < 2) return '';
+  const w = 320, h = 110, pad = 12;
+  const maxVal = Math.max(50, ...series.map(s => Math.max(s.housePot, s.outOfPocket)));
+  const ptsPot = series.map((s, i) => {
+    const x = pad + (i / (series.length - 1)) * (w - pad * 2);
+    const y = h - pad - (s.housePot / maxVal) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const ptsBuy = series.map((s, i) => {
+    const x = pad + (i / (series.length - 1)) * (w - pad * 2);
+    const y = h - pad - (s.outOfPocket / maxVal) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+
+  return `
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold uppercase tracking-wider text-slate-400">Pot vs Out-of-Pocket</span>
+        <div class="flex space-x-3 text-[11px]">
+          <span class="text-emerald-400 font-semibold">● House Pot</span>
+          <span class="text-indigo-400 font-semibold">● Buy-Ins</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 ${w} ${h}" class="w-full h-28 overflow-visible">
+        <polyline fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="4 3" points="${ptsBuy}" />
+        <polyline fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${ptsPot}" />
+      </svg>
+    </div>`;
+}
+
+// ============================================================================
+// TAB 3: BOZO INDEX
+// ============================================================================
+
+function renderBozoTab() {
+  const container = document.getElementById('tab-bozo');
+  const analytics = APP_STATE.analytics || { players: [], awards: {} };
+  const awards = analytics.awards || {};
+  const players = analytics.players || [];
+
+  const awardCards = [
+    { icon: '👑', title: 'Sharpest', data: awards.sharpest, cls: 'border-emerald-500/30' },
+    { icon: '🤡', title: 'Biggest Bozo', data: awards.biggestBozo, cls: 'border-rose-500/30' },
+    { icon: '🎯', title: 'Sniper', data: awards.sniper, cls: 'border-indigo-500/30' },
+    { icon: '🚀', title: 'Longshot King', data: awards.longshotKing, cls: 'border-amber-500/30' }
+  ].filter(a => a.data).map(a => `
+    <div class="bg-slate-900 border ${a.cls} rounded-2xl p-3 space-y-0.5">
+      <div class="text-xs font-bold text-slate-400">${a.icon} ${a.title}</div>
+      <div class="text-sm font-black text-white">${escapeHtml(a.data.name)}</div>
+      <div class="text-[11px] font-mono text-slate-300">${escapeHtml(a.data.value)}</div>
+    </div>`).join('');
+
+  const leaderboardHtml = players.map((p, idx) => {
+    const valCls = p.valueAdded >= 0 ? 'text-emerald-400' : 'text-rose-400';
+    return `
+      <button type="button" onclick="openPlayerModal('${escapeHtml(p.name)}')" class="w-full text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-4 space-y-2 transition active:scale-[0.99]">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2.5">
+            <span class="w-6 h-6 rounded-full bg-slate-800 text-xs font-black flex items-center justify-center text-slate-300">${idx + 1}</span>
+            <div>
+              <div class="font-black text-base text-white">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] text-slate-400">${p.wins}-${p.losses}${p.pushes ? '-' + p.pushes : ''} (${p.hitRatePct}%) · Avg ${formatOdds(p.avgOdds)}</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-black font-mono ${valCls}">${p.valueAdded >= 0 ? '+' : ''}${p.valueAdded} Sharp</div>
+            <div class="text-[11px] text-slate-400">Solo ROI: <span class="font-mono ${p.soloRoiPct >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${p.soloRoiPct}%</span></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/70 text-slate-400">
+          <span>💀 Sole Parlay Killer: <strong class="text-rose-300">${p.soleBozoCount}</strong></span>
+          <span>Streak: <strong class="text-slate-200">${p.currentStreak}</strong></span>
+          <span class="text-indigo-400 font-semibold">Details →</span>
+        </div>
+      </button>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="flex items-center justify-between px-1">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historical Bozo Index</h2>
+      <select onchange="BOZO_SEASON_FILTER = this.value; loadDashboard(this.value);" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-200">
+        <option value="ALL" ${BOZO_SEASON_FILTER === 'ALL' ? 'selected' : ''}>All-Time</option>
+        <option value="2026" ${BOZO_SEASON_FILTER === '2026' ? 'selected' : ''}>2026 Season</option>
+      </select>
+    </div>
+
+    ${awardCards ? `<div class="grid grid-cols-2 gap-2.5">${awardCards}</div>` : ''}
+
+    <div class="space-y-2.5">
+      ${leaderboardHtml}
+    </div>
+  `;
+}
+
+function openPlayerModal(name) {
+  const p = (APP_STATE.analytics.players || []).find(x => x.name === name);
+  if (!p) return;
+  document.getElementById('playerModalTitle').textContent = `🤡 ${p.name} — Historical Breakdown`;
+
+  const marketsHtml = Object.keys(p.byMarket || {}).map(k => {
+    const m = p.byMarket[k];
+    return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
+      <div class="text-[10px] font-bold text-slate-400">${k}</div>
+      <div class="text-sm font-black text-white">${m.hitRatePct}%</div>
+      <div class="text-[10px] text-slate-500">${m.wins}-${m.losses}</div>
+    </div>`;
+  }).join('');
+
+  const legsHtml = (p.recentLegs || []).map(l => {
+    const icon = l.Status === 'HIT' ? '✅' : (l.Status === 'MISS' ? '💀' : '⏳');
+    return `<div class="flex justify-between items-center py-2 border-b border-slate-800/70 last:border-0 text-xs">
+      <div>
+        <div class="font-semibold text-slate-200">${icon} ${escapeHtml(l.Selection)}</div>
+        <div class="text-[10px] text-slate-500">Wk ${l.Week} · ${escapeHtml(l.Matchup || '')}</div>
+      </div>
+      <span class="font-mono font-bold text-slate-300">${formatOdds(l.Odds)}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('playerModalBody').innerHTML = `
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+        <div class="text-slate-400">Best Leg Hit 🚀</div>
+        <div class="font-bold text-emerald-300 mt-0.5">${p.bestLegHit ? `${escapeHtml(p.bestLegHit.selection)} (${formatOdds(p.bestLegHit.odds)})` : '—'}</div>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+        <div class="text-slate-400">Worst Chalk Bust 💀</div>
+        <div class="font-bold text-rose-300 mt-0.5">${p.worstChalkBust ? `${escapeHtml(p.worstChalkBust.selection)} (${formatOdds(p.worstChalkBust.odds)})` : '—'}</div>
+      </div>
+    </div>
+    ${marketsHtml ? `<div class="space-y-1.5"><div class="text-xs font-bold uppercase text-slate-400">By Bet Type</div><div class="grid grid-cols-3 gap-2">${marketsHtml}</div></div>` : ''}
+    <div class="space-y-1.5">
+      <div class="text-xs font-bold uppercase text-slate-400">Recent Legs</div>
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl px-3">${legsHtml || '<p class="text-xs text-slate-500 py-3">No legs yet.</p>'}</div>
+    </div>
+  `;
+  document.getElementById('playerModal').classList.remove('hidden');
+}
+
+function closePlayerModal() {
+  document.getElementById('playerModal').classList.add('hidden');
+}
+
+// ============================================================================
+// ADD / EDIT PARLAY MODAL + REAL LINES PICKER
+// ============================================================================
+
+async function openParlayModal() {
+  const players = (APP_STATE && APP_STATE.meta && APP_STATE.meta.players) || ['Alex', 'Mike', 'Fanton', 'Jordy'];
+  const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
+  const br = (APP_STATE && APP_STATE.bankroll) || {};
+  const suggestedStake = br.nextSuggestedStake || 40;
+  MODAL_SCHEDULE = (APP_STATE && APP_STATE.nflSchedule && APP_STATE.nflSchedule.games) || [];
+
+  DRAFT_LEGS = players.map(name => ({
+    Picker: name,
+    EventId: MODAL_SCHEDULE[0] ? MODAL_SCHEDULE[0].eventId : '',
+    Matchup: MODAL_SCHEDULE[0] ? MODAL_SCHEDULE[0].shortName : '',
+    MarketType: 'ML',
+    Selection: '',
+    TeamAbbr: '',
+    PlayerName: '',
+    StatKey: 'PASS_YDS',
+    Direction: 'OVER',
+    Line: '',
+    Odds: -110
+  }));
+
+  renderParlayModalBody(week, suggestedStake);
+  document.getElementById('parlayModal').classList.remove('hidden');
+}
+
+function closeParlayModal() {
+  document.getElementById('parlayModal').classList.add('hidden');
+}
+
+function renderParlayModalBody(week, stake) {
+  const body = document.getElementById('parlayModalBody');
+  const savedPin = localStorage.getItem(PIN_KEY) || '';
+  const gameOpts = MODAL_SCHEDULE.map(g =>
+    `<option value="${g.eventId}">${escapeHtml(g.shortName)} (${g.detail || 'NFL'})</option>`
+  ).join('') || '<option value="">Manual / Custom Game</option>';
+
+  const legRowsHtml = DRAFT_LEGS.map((l, idx) => `
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5" id="draftLeg-${idx}">
+      <div class="flex items-center justify-between">
+        <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-black uppercase">${escapeHtml(l.Picker)}</span>
+        <select onchange="onLegMarketChange(${idx}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-slate-200">
+          <option value="ML" ${l.MarketType === 'ML' ? 'selected' : ''}>Moneyline</option>
+          <option value="SPREAD" ${l.MarketType === 'SPREAD' ? 'selected' : ''}>Spread</option>
+          <option value="TOTAL_OVER" ${l.MarketType === 'TOTAL_OVER' ? 'selected' : ''}>Game Over</option>
+          <option value="TOTAL_UNDER" ${l.MarketType === 'TOTAL_UNDER' ? 'selected' : ''}>Game Under</option>
+          <option value="PLAYER_PROP" ${l.MarketType === 'PLAYER_PROP' ? 'selected' : ''}>Player Prop</option>
+          <option value="CUSTOM" ${l.MarketType === 'CUSTOM' ? 'selected' : ''}>Custom / Exotic</option>
+        </select>
+      </div>
+
+      <div>
+        <select onchange="onLegGameChange(${idx}, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+          ${gameOpts}
+        </select>
+      </div>
+
+      <div id="legQuickLines-${idx}" class="flex flex-wrap gap-1.5"></div>
+      <div id="legExtra-${idx}" class="space-y-2"></div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div class="col-span-2">
+          <input id="legSel-${idx}" type="text" value="${escapeHtml(l.Selection)}" oninput="DRAFT_LEGS[${idx}].Selection = this.value" placeholder="Leg description (e.g. KC -3.5)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+        </div>
+        <div>
+          <input id="legOdds-${idx}" type="number" value="${l.Odds}" oninput="DRAFT_LEGS[${idx}].Odds = Number(this.value); recalcModalOdds();" placeholder="-110" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-mono text-white">
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  body.innerHTML = `
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">NFL Week</label>
+        <input id="modalWeek" type="number" value="${week}" onchange="fetchScheduleForWeek(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Title</label>
+        <input id="modalTitle" type="text" value="Week ${week} Bozo Parlay" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+      </div>
+    </div>
+
+    <div class="space-y-3">${legRowsHtml}</div>
+
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 grid grid-cols-3 gap-2 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Stake ($)</label>
+        <input id="modalStake" type="number" step="0.01" value="${stake}" oninput="recalcModalPayout()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">DK Odds</label>
+        <input id="modalCombinedOdds" type="number" value="1200" oninput="recalcModalPayout()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-indigo-300 font-mono font-bold">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">To Pay ($)</label>
+        <input id="modalPayout" type="number" step="0.01" value="520" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-emerald-400 font-mono font-bold">
+      </div>
+    </div>
+
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
+      <input id="modalPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Enter 4-digit Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+    </div>
+
+    <button type="button" onclick="submitNewParlay()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
+      Save Parlay & Update Bankroll
+    </button>
+  `;
+
+  DRAFT_LEGS.forEach((_, idx) => renderLegQuickLines(idx));
+  recalcModalOdds();
+}
+
+function onLegGameChange(idx, eventId) {
+  const g = MODAL_SCHEDULE.find(x => x.eventId === eventId);
+  DRAFT_LEGS[idx].EventId = eventId;
+  DRAFT_LEGS[idx].Matchup = g ? g.shortName : '';
+  renderLegQuickLines(idx);
+}
+
+function onLegMarketChange(idx, market) {
+  DRAFT_LEGS[idx].MarketType = market;
+  renderLegQuickLines(idx);
+}
+
+function renderLegQuickLines(idx) {
+  const leg = DRAFT_LEGS[idx];
+  const game = MODAL_SCHEDULE.find(g => g.eventId === leg.EventId);
+  const quickEl = document.getElementById(`legQuickLines-${idx}`);
+  const extraEl = document.getElementById(`legExtra-${idx}`);
+  if (!quickEl || !extraEl) return;
+
+  quickEl.innerHTML = '';
+  extraEl.innerHTML = '';
+
+  if (game && game.odds && leg.MarketType !== 'PLAYER_PROP' && leg.MarketType !== 'CUSTOM') {
+    const o = game.odds;
+    const pills = [];
+    if (leg.MarketType === 'ML') {
+      if (o.awayMl !== null) pills.push({ label: `${game.away.abbr} ML (${formatOdds(o.awayMl)})`, sel: `${game.away.abbr} ML`, team: game.away.abbr, line: '', odds: o.awayMl });
+      if (o.homeMl !== null) pills.push({ label: `${game.home.abbr} ML (${formatOdds(o.homeMl)})`, sel: `${game.home.abbr} ML`, team: game.home.abbr, line: '', odds: o.homeMl });
+    } else if (leg.MarketType === 'SPREAD') {
+      if (o.awaySpread !== null) pills.push({ label: `${game.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread}`, sel: `${game.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread}`, team: game.away.abbr, line: o.awaySpread, odds: o.awaySpreadOdds || -110 });
+      if (o.homeSpread !== null) pills.push({ label: `${game.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread}`, sel: `${game.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread}`, team: game.home.abbr, line: o.homeSpread, odds: o.homeSpreadOdds || -110 });
+    } else if ((leg.MarketType === 'TOTAL_OVER' || leg.MarketType === 'TOTAL_UNDER') && o.overUnder !== null) {
+      const isOver = leg.MarketType === 'TOTAL_OVER';
+      pills.push({
+        label: `${game.shortName} ${isOver ? 'Over' : 'Under'} ${o.overUnder}`,
+        sel: `${game.shortName} ${isOver ? 'O' : 'U'} ${o.overUnder}`,
+        team: '',
+        line: o.overUnder,
+        odds: isOver ? o.overOdds : o.underOdds
+      });
+    }
+
+    quickEl.innerHTML = pills.map((p, pIdx) => `
+      <button type="button" onclick="applyQuickLine(${idx}, ${JSON.stringify(p).replace(/"/g, '&quot;')})" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-500/30 text-[11px] font-bold text-indigo-200 transition">
+        ${escapeHtml(p.label)}
+      </button>`).join('');
+  }
+
+  if (leg.MarketType === 'PLAYER_PROP') {
+    const statOpts = Object.keys(STAT_LABELS).map(k =>
+      `<option value="${k}" ${leg.StatKey === k ? 'selected' : ''}>${STAT_LABELS[k]}</option>`
+    ).join('');
+    extraEl.innerHTML = `
+      <div class="grid grid-cols-3 gap-1.5 text-xs">
+        <input type="text" placeholder="Player Name" value="${escapeHtml(leg.PlayerName)}" oninput="DRAFT_LEGS[${idx}].PlayerName = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">
+        <select onchange="DRAFT_LEGS[${idx}].StatKey = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white">${statOpts}</select>
+        <input type="number" step="0.5" placeholder="Line (e.g. 65.5)" value="${leg.Line}" oninput="DRAFT_LEGS[${idx}].Line = this.value; updatePropSel(${idx});" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-mono">
+      </div>`;
+  }
+}
+
+function applyQuickLine(idx, p) {
+  DRAFT_LEGS[idx].Selection = p.sel;
+  DRAFT_LEGS[idx].TeamAbbr = p.team;
+  DRAFT_LEGS[idx].Line = p.line;
+  DRAFT_LEGS[idx].Odds = p.odds;
+  document.getElementById(`legSel-${idx}`).value = p.sel;
+  document.getElementById(`legOdds-${idx}`).value = p.odds;
+  recalcModalOdds();
+}
+
+function updatePropSel(idx) {
+  const l = DRAFT_LEGS[idx];
+  const lbl = STAT_LABELS[l.StatKey] || l.StatKey;
+  const sel = l.StatKey === 'ANYTIME_TD'
+    ? `${l.PlayerName} Anytime TD`
+    : `${l.PlayerName} O ${l.Line || '0.5'} ${lbl}`;
+  l.Selection = sel.trim();
+  document.getElementById(`legSel-${idx}`).value = l.Selection;
+}
+
+function recalcModalOdds() {
+  let dec = 1;
+  DRAFT_LEGS.forEach(l => {
+    const o = Number(l.Odds || -110);
+    dec *= o > 0 ? (1 + o / 100) : (1 + 100 / Math.abs(o));
+  });
+  const am = dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
+  const oddsEl = document.getElementById('modalCombinedOdds');
+  if (oddsEl) oddsEl.value = am;
+  recalcModalPayout();
+}
+
+function recalcModalPayout() {
+  const stake = Number(document.getElementById('modalStake').value || 0);
+  const odds = Number(document.getElementById('modalCombinedOdds').value || 100);
+  const dec = odds > 0 ? (1 + odds / 100) : (1 + 100 / Math.abs(odds));
+  document.getElementById('modalPayout').value = (stake * dec).toFixed(2);
+}
+
+async function fetchScheduleForWeek(week) {
+  if (isDemoMode()) return;
+  try {
+    const res = await fetch(`${API_URL}?api=1&action=schedule&week=${encodeURIComponent(week)}`);
+    const data = await res.json();
+    if (data && data.ok && data.schedule) {
+      MODAL_SCHEDULE = data.schedule.games || [];
+      renderParlayModalBody(week, document.getElementById('modalStake').value);
+    }
+  } catch (e) {}
+}
+
+async function submitNewParlay() {
+  const pin = document.getElementById('modalPin').value.trim();
+  if (pin) localStorage.setItem(PIN_KEY, pin);
+  const payload = {
+    action: 'save_parlay',
+    pin: pin,
+    parlay: {
+      Week: Number(document.getElementById('modalWeek').value || 1),
+      Title: document.getElementById('modalTitle').value.trim(),
+      Stake: Number(document.getElementById('modalStake').value || 40),
+      CombinedOdds: Number(document.getElementById('modalCombinedOdds').value || 100),
+      ProjectedPayout: Number(document.getElementById('modalPayout').value || 0)
+    },
+    legs: DRAFT_LEGS
+  };
+  await postAction(payload, () => {
+    closeParlayModal();
+    showToast('Parlay saved!');
+  });
+}
+
+// ============================================================================
+// TICKET EDIT, MANUAL GRADE, CASHOUT SPLIT & COPY DK SLIP
+// ============================================================================
+
+function copyDkSlip(parlayId) {
+  const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
+  if (!p) return;
+  const lines = [
+    `🤡 ${p.Title} ($${p.Stake} · ${formatOdds(p.CombinedOdds)})`,
+    ...(p.legs || []).map(l => `• ${l.Picker}: ${l.Selection} (${formatOdds(l.Odds)})`)
+  ];
+  navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('DraftKings slip copied!'));
+}
+
+function openTicketModal(parlayId) {
+  const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
+  if (!p) return;
+  const savedPin = localStorage.getItem(PIN_KEY) || '';
+  document.getElementById('ticketModalBody').innerHTML = `
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Actual Stake ($)</label>
+        <input id="editStake" type="number" step="0.01" value="${p.Stake}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Final DK Odds</label>
+        <input id="editOdds" type="number" value="${p.CombinedOdds}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-indigo-300 font-mono">
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Status</label>
+        <select id="editStatus" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+          <option value="OPEN" ${p.Status === 'OPEN' ? 'selected' : ''}>OPEN</option>
+          <option value="WON" ${p.Status === 'WON' ? 'selected' : ''}>WON</option>
+          <option value="LOST" ${p.Status === 'LOST' ? 'selected' : ''}>LOST</option>
+          <option value="CASHOUT" ${p.Status === 'CASHOUT' ? 'selected' : ''}>EARLY CASHOUT</option>
+          <option value="PUSH" ${p.Status === 'PUSH' ? 'selected' : ''}>PUSH</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Actual Payout ($)</label>
+        <input id="editPayout" type="number" step="0.01" value="${p.ActualPayout || ''}" placeholder="${p.ProjectedPayout}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono">
+      </div>
+    </div>
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
+      <input id="editPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+    </div>
+    <button type="button" onclick="submitTicketUpdate('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
+  `;
+  document.getElementById('ticketModal').classList.remove('hidden');
+}
+
+function closeTicketModal() {
+  document.getElementById('ticketModal').classList.add('hidden');
+}
+
+async function submitTicketUpdate(parlayId) {
+  const pin = document.getElementById('editPin').value.trim();
+  if (pin) localStorage.setItem(PIN_KEY, pin);
+  await postAction({
+    action: 'update_parlay_ticket',
+    pin: pin,
+    parlayId: parlayId,
+    stake: Number(document.getElementById('editStake').value),
+    combinedOdds: Number(document.getElementById('editOdds').value),
+    status: document.getElementById('editStatus').value,
+    actualPayout: Number(document.getElementById('editPayout').value || 0)
+  }, () => {
+    closeTicketModal();
+    showToast('Ticket updated!');
+  });
+}
+
+async function quickGradeLeg(legId, currentStatus) {
+  const next = currentStatus === 'HIT' ? 'MISS' : (currentStatus === 'MISS' ? 'PUSH' : 'HIT');
+  let pin = localStorage.getItem(PIN_KEY) || '';
+  if (!pin && !isDemoMode()) {
+    pin = prompt('Enter Group PIN to override leg:') || '';
+    if (pin) localStorage.setItem(PIN_KEY, pin);
+  }
+  await postAction({ action: 'grade_leg', pin: pin, legId: legId, override: next }, () => {
+    showToast(`Marked leg ${next}`);
+  });
+}
+
+function openSplitModal() {
+  document.getElementById('splitModal').classList.remove('hidden');
+}
+
+function closeSplitModal() {
+  document.getElementById('splitModal').classList.add('hidden');
+}
+
+async function submitCashoutSplit() {
+  let pin = localStorage.getItem(PIN_KEY) || '';
+  if (!pin && !isDemoMode()) {
+    pin = prompt('Enter Group PIN to record cashout split:') || '';
+    if (pin) localStorage.setItem(PIN_KEY, pin);
+  }
+  await postAction({
+    action: 'record_cashout_split',
+    pin: pin,
+    amount: Number(document.getElementById('splitAmount').value || 0),
+    notes: document.getElementById('splitNotes').value.trim()
+  }, () => {
+    closeSplitModal();
+    showToast('Cashout split recorded!');
+  });
+}
+
+async function postAction(payload, onSuccess) {
+  if (isDemoMode()) {
+    showToast('Demo Mode: connect Apps Script URL to save');
+    if (onSuccess) onSuccess();
+    return;
+  }
+  try {
+    setSyncing(true);
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      if (onSuccess) onSuccess();
+      await loadDashboard();
+    } else {
+      showToast(data.message || 'Action failed (check PIN)');
+    }
+  } catch (err) {
+    showToast('Network error saving changes');
+  } finally {
+    setSyncing(false);
+  }
+}
+
+// ============================================================================
+// HELPERS & DEMO DATA
+// ============================================================================
+
+function formatOdds(o) {
+  const n = Number(o);
+  if (isNaN(n)) return '-110';
+  return n > 0 ? `+${n}` : `${n}`;
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function buildDemoState() {
+  return {
+    meta: { seasonYear: 2026, players: ['Alex', 'Mike', 'Fanton', 'Jordy'], currentWeek: 12, syncedAt: new Date().toISOString() },
+    activeParlay: {
+      ParlayId: 'DEMO-12', Season: 2026, Week: 12, Date: '2026-11-29', Title: 'Week 12 Thanksgiving Sweat',
+      Stake: 40, CombinedOdds: 1180, ProjectedPayout: 512, ActualPayout: 0, Status: 'OPEN', FundingSource: 'HOUSE_MONEY',
+      _sweat: { total: 4, hit: 3, miss: 0, live: 1, pending: 0, sweatState: 'ONE_AWAY' },
+      legs: [
+        { LegId: 'L1', Picker: 'Alex', Matchup: 'BUF @ DET', MarketType: 'PLAYER_PROP', Selection: 'Josh Allen O 245.5 Pass Yds', Odds: -115, LiveValue: '274 / 245.5 Pass Yds', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'CASHED (274 Pass Yds) ✅' } },
+        { LegId: 'L2', Picker: 'Mike', Matchup: 'KC @ LAC', MarketType: 'SPREAD', Selection: 'KC -3.5', Odds: -110, LiveValue: '27-20 (-3.5)', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'Covering by +3.5 · Final' } },
+        { LegId: 'L3', Picker: 'Fanton', Matchup: 'BAL @ CIN', MarketType: 'TOTAL_OVER', Selection: 'BAL @ CIN O 48.5', Odds: -110, LiveValue: '51 / 48.5', Status: 'HIT', _sweat: { progressPct: 100, sweatLabel: 'CASHED (51 pts) ✅' } },
+        { LegId: 'L4', Picker: 'Jordy', Matchup: 'SF @ GB', MarketType: 'PLAYER_PROP', Selection: 'Christian McCaffrey O 74.5 Rush Yds', Odds: 115, LiveValue: '66 / 74.5 Rush Yds', Status: 'LIVE', _sweat: { progressPct: 89, sweatLabel: 'Needs 8.5 Rush Yds · Q4 6:12' } }
+      ]
+    },
+    parlays: [
+      { ParlayId: 'DEMO-12', Week: 12, Title: 'Week 12 Thanksgiving Sweat', Stake: 40, CombinedOdds: 1180, ProjectedPayout: 512, Status: 'OPEN', legs: [] },
+      { ParlayId: 'DEMO-11', Week: 11, Title: 'Week 11 Sunday Slate', Stake: 40, CombinedOdds: 940, ProjectedPayout: 416, ActualPayout: 416, Status: 'WON', legs: [
+        { Picker: 'Alex', Selection: 'DET -6.5', Odds: -110, Status: 'HIT' },
+        { Picker: 'Mike', Selection: 'Saquon Anytime TD', Odds: -120, Status: 'HIT' },
+        { Picker: 'Fanton', Selection: 'LAR @ SEA O 46.5', Odds: -110, Status: 'HIT' },
+        { Picker: 'Jordy', Selection: 'MIN ML', Odds: 135, Status: 'HIT' }
+      ]}
+    ],
+    bankroll: {
+      currentHousePot: 336, freeParlaysRemaining: 8, remainderBetAvailable: 0, nextSuggestedStake: 40,
+      totalBuyIns: 120, perPersonOutOfPocket: 30, netProfit: 216, roiPct: 180, longestHouseMoneyStreak: 4,
+      series: [
+        { label: 'W8', housePot: 0, outOfPocket: 40 },
+        { label: 'W9', housePot: 0, outOfPocket: 80 },
+        { label: 'W10', housePot: 376, outOfPocket: 120 },
+        { label: 'W11', housePot: 376, outOfPocket: 120 },
+        { label: 'W12', housePot: 336, outOfPocket: 120 }
+      ],
+      ledger: [
+        { Date: '2026-11-29', Type: 'WAGER', Amount: -40, PotAfter: 336, Notes: 'House Money bet on Week 12 Thanksgiving Sweat' },
+        { Date: '2026-11-22', Type: 'PAYOUT', Amount: 416, PotAfter: 376, Notes: 'Parlay Hit! +$416' }
+      ]
+    },
+    analytics: {
+      awards: {
+        sharpest: { name: 'Alex', value: '+2.4 vs exp' },
+        biggestBozo: { name: 'Jordy', value: '3 sole kills' },
+        sniper: { name: 'Alex', value: '75% (9-3)' },
+        longshotKing: { name: 'Fanton', value: '+240 hit' }
+      },
+      players: [
+        { name: 'Alex', wins: 9, losses: 3, pushes: 0, hitRatePct: 75, avgOdds: -108, valueAdded: 2.4, soloRoiPct: 41.2, soleBozoCount: 0, currentStreak: 'W4', bestLegHit: { odds: 135, selection: 'HOU ML' }, worstChalkBust: { odds: -145, selection: 'KC ML' }, byMarket: { ML: { wins: 4, losses: 1, hitRatePct: 80 }, PLAYER_PROP: { wins: 5, losses: 2, hitRatePct: 71.4 } }, recentLegs: [] },
+        { name: 'Fanton', wins: 7, losses: 5, pushes: 0, hitRatePct: 58.3, avgOdds: 112, valueAdded: 1.3, soloRoiPct: 24.5, soleBozoCount: 1, currentStreak: 'W2', bestLegHit: { odds: 240, selection: 'Jamarr Chase 2+ TD' }, worstChalkBust: { odds: -115, selection: 'SF -3' }, byMarket: {}, recentLegs: [] },
+        { name: 'Mike', wins: 7, losses: 5, pushes: 0, hitRatePct: 58.3, avgOdds: -112, valueAdded: 0.6, soloRoiPct: 11.4, soleBozoCount: 1, currentStreak: 'W1', bestLegHit: { odds: 110, selection: 'Saquon O 85.5' }, worstChalkBust: { odds: -130, selection: 'DAL ML' }, byMarket: {}, recentLegs: [] },
+        { name: 'Jordy', wins: 5, losses: 7, pushes: 0, hitRatePct: 41.7, avgOdds: 105, valueAdded: -0.9, soloRoiPct: -18.5, soleBozoCount: 3, currentStreak: 'L1', bestLegHit: { odds: 165, selection: 'Bears +4.5' }, worstChalkBust: { odds: -220, selection: 'Ravens ML' }, byMarket: {}, recentLegs: [] }
+      ]
+    },
+    nflSchedule: {
+      week: 12,
+      games: [
+        { eventId: '401671700', shortName: 'SF @ GB', detail: 'Q4 6:12', away: { abbr: 'SF' }, home: { abbr: 'GB' }, odds: { awayMl: 120, homeMl: -142, awaySpread: 2.5, homeSpread: -2.5, overUnder: 47.5, overOdds: -110, underOdds: -110 } }
+      ]
+    }
+  };
+}
+</script>
+</body>
+</html>
