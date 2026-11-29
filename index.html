@@ -158,7 +158,6 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const CACHE_KEY = 'bozo_bets_cache_v2';
-const PIN_KEY = 'bozo_bets_pin_v1';
 const MY_NAME_KEY = 'bozo_bets_my_name_v1';
 
 const STAT_LABELS = {
@@ -456,10 +455,10 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
         : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400')));
   const barCls = st === 'HIT' ? 'bg-emerald-500' : (st === 'MISS' ? 'bg-rose-500' : 'bg-indigo-500');
 
-  const controls = isBuilding
+  const controls = (isBuilding || st === 'PENDING')
     ? `<div class="flex items-center space-x-2">
-         <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="text-indigo-400 hover:text-indigo-300 font-bold">✏️ Change</button>
-         <button type="button" onclick="unlockLeg('${leg.LegId}')" class="text-slate-400 hover:text-rose-300 font-semibold">🔓 Unlock</button>
+         <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold">✏️ Change</button>
+         <button type="button" onclick="unlockLeg('${leg.LegId}', '${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🔓 Unlock Pick</button>
        </div>`
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
@@ -1140,7 +1139,6 @@ function renderSlipBody() {
   const canEditLine = d.MarketType !== 'ML' && d.MarketType !== 'CUSTOM' && d.StatKey !== 'ANYTIME_TD';
   const canToggleDir = d.MarketType === 'TOTAL_OVER' || d.MarketType === 'TOTAL_UNDER' || (d.MarketType === 'PLAYER_PROP' && d.StatKey !== 'ANYTIME_TD');
   const impact = previewParlayImpact();
-  const savedPin = localStorage.getItem(PIN_KEY) || '';
   const lineMoved = canEditLine && Number(d.Line) !== Number(d.BaseLine);
 
   document.getElementById('slipBody').innerHTML = `
@@ -1166,15 +1164,9 @@ function renderSlipBody() {
         </div>
       </div>` : ''}
 
-    <div class="grid grid-cols-2 gap-2.5 text-xs">
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">${lineMoved ? 'Est. Alt Odds (editable)' : 'DraftKings Odds'}</label>
-        <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="SLIP_DRAFT.Odds = Number(this.value); document.getElementById('slipImpact').textContent = formatOdds(previewParlayImpact().odds) + ' · $' + previewParlayImpact().stake + ' → $' + previewParlayImpact().payout;" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
-      </div>
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
-        <input id="slipPinInput" type="password" value="${escapeHtml(savedPin)}" placeholder="PIN (2026)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
-      </div>
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">${lineMoved ? 'Est. Alt Odds (editable)' : 'DraftKings Odds'}</label>
+      <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="SLIP_DRAFT.Odds = Number(this.value); document.getElementById('slipImpact').textContent = formatOdds(previewParlayImpact().odds) + ' · $' + previewParlayImpact().stake + ' → $' + previewParlayImpact().payout;" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
     </div>
 
     <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
@@ -1182,22 +1174,34 @@ function renderSlipBody() {
       <span id="slipImpact" class="font-mono font-black text-white">${formatOdds(impact.odds)} · $${impact.stake} → $${impact.payout}</span>
     </div>
 
-    <button type="button" onclick="confirmLockLeg()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
-      🔒 Lock In ${escapeHtml(d.Picker)}'s Pick
-    </button>
+    <div id="slipLockWrap">
+      <button type="button" onclick="askLockConfirm()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
+        🔒 Lock In ${escapeHtml(d.Picker)}'s Pick
+      </button>
+    </div>
   `;
 }
 
-async function confirmLockLeg() {
-  const pin = document.getElementById('slipPinInput').value.trim();
-  if (pin) localStorage.setItem(PIN_KEY, pin);
+function askLockConfirm() {
+  const d = SLIP_DRAFT;
+  document.getElementById('slipLockWrap').innerHTML = `
+    <div class="bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3.5 space-y-2.5">
+      <div class="text-xs text-amber-200 font-bold text-center">
+        Lock in <span class="text-white">${escapeHtml(d.Selection)} (${formatOdds(d.Odds)})</span> for ${escapeHtml(d.Picker)}?
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="renderSlipBody()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="confirmLockLeg()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Confirm Lock In</button>
+      </div>
+    </div>`;
+}
 
+async function confirmLockLeg() {
   const active = APP_STATE && APP_STATE.activeParlay;
   const buildingId = (active && String(active.Status).toUpperCase() === 'BUILDING') ? active.ParlayId : '';
 
   await postAction({
     action: 'lock_leg',
-    pin: pin,
     parlayId: buildingId,
     week: NAV_WEEK,
     leg: SLIP_DRAFT
@@ -1208,29 +1212,19 @@ async function confirmLockLeg() {
   });
 }
 
-async function unlockLeg(legId) {
-  let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin) {
-    pin = prompt('Enter Group PIN to unlock:') || '';
-    if (pin) localStorage.setItem(PIN_KEY, pin);
-  }
-  await postAction({ action: 'unlock_leg', pin: pin, legId: legId }, () => showToast('Leg unlocked'));
+async function unlockLeg(legId, pickerName) {
+  if (!confirm(`Unlock ${pickerName || 'this'}'s pick so they can choose a new leg?`)) return;
+  await postAction({ action: 'unlock_leg', legId: legId }, () => showToast('Pick unlocked!'));
 }
 
 async function startWeeklyParlay() {
-  let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin) {
-    pin = prompt('Enter Group PIN to start this week\'s board:') || '';
-    if (pin) localStorage.setItem(PIN_KEY, pin);
-  }
   const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
-  await postAction({ action: 'start_weekly_parlay', pin: pin, week: week }, () => showToast(`Week ${week} board ready!`));
+  await postAction({ action: 'start_weekly_parlay', week: week }, () => showToast(`Week ${week} board ready!`));
 }
 
 function openConfirmDkModal(parlayId) {
   const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
   if (!p) return;
-  const savedPin = localStorage.getItem(PIN_KEY) || '';
   document.getElementById('ticketModalTitle').textContent = '✅ Confirm Placed on DraftKings';
   document.getElementById('ticketModalBody').innerHTML = `
     <p class="text-xs text-slate-400">Enter the exact stake and final DraftKings odds (including any profit boost) to start the Live Sweat and update House Money.</p>
@@ -1244,21 +1238,14 @@ function openConfirmDkModal(parlayId) {
         <input id="dkOdds" type="number" value="${p.CombinedOdds}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-indigo-300 font-mono">
       </div>
     </div>
-    <div class="text-xs">
-      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
-      <input id="dkPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
-    </div>
     <button type="button" onclick="submitConfirmDk('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
   `;
   document.getElementById('ticketModal').classList.remove('hidden');
 }
 
 async function submitConfirmDk(parlayId) {
-  const pin = document.getElementById('dkPin').value.trim();
-  if (pin) localStorage.setItem(PIN_KEY, pin);
   await postAction({
     action: 'confirm_dk_placed',
-    pin: pin,
     parlayId: parlayId,
     stake: Number(document.getElementById('dkStake').value),
     combinedOdds: Number(document.getElementById('dkOdds').value)
@@ -1493,7 +1480,6 @@ function copyDkSlip(parlayId) {
 function openTicketModal(parlayId) {
   const p = (APP_STATE.parlays || []).find(x => x.ParlayId === parlayId);
   if (!p) return;
-  const savedPin = localStorage.getItem(PIN_KEY) || '';
   document.getElementById('ticketModalTitle').textContent = '✏️ Edit Placed Bet';
   document.getElementById('ticketModalBody').innerHTML = `
     <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -1522,10 +1508,6 @@ function openTicketModal(parlayId) {
         <input id="editPayout" type="number" step="0.01" value="${p.ActualPayout || ''}" placeholder="${p.ProjectedPayout}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono">
       </div>
     </div>
-    <div class="text-xs">
-      <label class="block text-slate-400 font-semibold mb-1">Group PIN</label>
-      <input id="editPin" type="password" value="${escapeHtml(savedPin)}" placeholder="Group PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
-    </div>
     <button type="button" onclick="submitTicketUpdate('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
   `;
   document.getElementById('ticketModal').classList.remove('hidden');
@@ -1536,11 +1518,8 @@ function closeTicketModal() {
 }
 
 async function submitTicketUpdate(parlayId) {
-  const pin = document.getElementById('editPin').value.trim();
-  if (pin) localStorage.setItem(PIN_KEY, pin);
   await postAction({
     action: 'update_parlay_ticket',
-    pin: pin,
     parlayId: parlayId,
     stake: Number(document.getElementById('editStake').value),
     combinedOdds: Number(document.getElementById('editOdds').value),
@@ -1554,12 +1533,7 @@ async function submitTicketUpdate(parlayId) {
 
 async function quickGradeLeg(legId, currentStatus) {
   const next = currentStatus === 'HIT' ? 'MISS' : (currentStatus === 'MISS' ? 'PUSH' : 'HIT');
-  let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin) {
-    pin = prompt('Enter Group PIN to override leg:') || '';
-    if (pin) localStorage.setItem(PIN_KEY, pin);
-  }
-  await postAction({ action: 'grade_leg', pin: pin, legId: legId, override: next }, () => showToast(`Marked leg ${next}`));
+  await postAction({ action: 'grade_leg', legId: legId, override: next }, () => showToast(`Marked leg ${next}`));
 }
 
 function openSplitModal() {
@@ -1571,14 +1545,8 @@ function closeSplitModal() {
 }
 
 async function submitCashoutSplit() {
-  let pin = localStorage.getItem(PIN_KEY) || '';
-  if (!pin) {
-    pin = prompt('Enter Group PIN to record cashout split:') || '';
-    if (pin) localStorage.setItem(PIN_KEY, pin);
-  }
   await postAction({
     action: 'record_cashout_split',
-    pin: pin,
     amount: Number(document.getElementById('splitAmount').value || 0),
     notes: document.getElementById('splitNotes').value.trim()
   }, () => {
@@ -1600,7 +1568,7 @@ async function postAction(payload, onSuccess) {
       if (onSuccess) onSuccess();
       await loadDashboard();
     } else {
-      showToast(data.message || 'Action failed (check PIN)');
+      showToast(data.message || 'Action failed');
     }
   } catch (err) {
     showToast('Network error saving changes');
