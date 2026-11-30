@@ -162,6 +162,7 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const CACHE_KEY = 'bozo_bets_cache_v2';
 const MY_NAME_KEY = 'bozo_bets_my_name_v1';
+const COMMISH_KEY = 'bozo_bets_commish_v1';
 
 const STAT_LABELS = {
   PASS_YDS: 'Pass Yds',
@@ -465,6 +466,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
        </div>`
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
+         <button type="button" onclick="openAdminEditLegModal('${leg.LegId}')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">🛠️ Tweak</button>
          <button type="button" onclick="quickGradeLeg('${leg.LegId}', '${st}')" class="text-slate-500 hover:text-indigo-300 font-semibold underline">Grade</button>
        </div>`;
 
@@ -1537,6 +1539,107 @@ async function submitTicketUpdate(parlayId) {
 async function quickGradeLeg(legId, currentStatus) {
   const next = currentStatus === 'HIT' ? 'MISS' : (currentStatus === 'MISS' ? 'PUSH' : 'HIT');
   await postAction({ action: 'grade_leg', legId: legId, override: next }, () => showToast(`Marked leg ${next}`));
+}
+
+let ADMIN_EDIT_DRAFT = null;
+
+function openAdminEditLegModal(legId) {
+  let targetLeg = null;
+  (APP_STATE.parlays || []).forEach(p => {
+    const found = (p.legs || []).find(l => l.LegId === legId);
+    if (found) targetLeg = { ...found };
+  });
+  if (!targetLeg) return;
+
+  ADMIN_EDIT_DRAFT = targetLeg;
+  renderAdminEditLegModal();
+  document.getElementById('ticketModal').classList.remove('hidden');
+}
+
+function renderAdminEditLegModal() {
+  const l = ADMIN_EDIT_DRAFT;
+  const savedCode = localStorage.getItem(COMMISH_KEY) || '';
+  const canEditLine = l.MarketType !== 'ML' && l.MarketType !== 'CUSTOM' && l.StatKey !== 'ANYTIME_TD';
+  const canToggleDir = l.MarketType === 'TOTAL_OVER' || l.MarketType === 'TOTAL_UNDER' || (l.MarketType === 'PLAYER_PROP' && l.StatKey !== 'ANYTIME_TD');
+  const step = ['PASS_YDS', 'RUSH_YDS', 'REC_YDS', 'RUSH_REC_YDS'].includes(l.StatKey) ? 1 : 0.5;
+
+  document.getElementById('ticketModalTitle').textContent = `🛠️ Tweak Placed Leg (${l.Picker})`;
+  document.getElementById('ticketModalBody').innerHTML = `
+    <div class="text-xs text-slate-400">${escapeHtml(l.Matchup || 'NFL')} · Adjust exact DK line for live tracking</div>
+    ${canEditLine ? `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-400">Exact DK Line</span>
+          ${canToggleDir ? `
+            <div class="grid grid-cols-2 bg-slate-900 border border-slate-700 rounded-xl p-0.5 text-[11px] font-bold">
+              <button type="button" onclick="setAdminDirection('OVER')" class="px-3 py-1 rounded-lg ${l.Direction !== 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Over</button>
+              <button type="button" onclick="setAdminDirection('UNDER')" class="px-3 py-1 rounded-lg ${l.Direction === 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Under</button>
+            </div>` : ''}
+        </div>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="stepAdminLine(${-step})" class="h-10 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
+          <input id="adminLineInput" type="number" step="0.5" value="${l.Line}" onchange="updateAdminLine(this.value)" class="flex-1 h-10 bg-slate-900 border border-slate-700 rounded-xl text-center font-mono font-black text-white">
+          <button type="button" onclick="stepAdminLine(${step})" class="h-10 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
+        </div>
+      </div>` : ''}
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Selection Label</label>
+      <input id="adminSelInput" type="text" value="${escapeHtml(l.Selection)}" oninput="ADMIN_EDIT_DRAFT.Selection=this.value" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Exact Leg Odds</label>
+        <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Commissioner Code</label>
+        <input id="adminCodeInput" type="password" value="${escapeHtml(savedCode)}" placeholder="Personal code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+      </div>
+    </div>
+    <button type="button" onclick="submitAdminEditLeg()" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
+  `;
+}
+
+function stepAdminLine(delta) {
+  const next = Math.round((Number(ADMIN_EDIT_DRAFT.Line || 0) + delta) * 10) / 10;
+  updateAdminLine(next);
+}
+
+function updateAdminLine(val) {
+  ADMIN_EDIT_DRAFT.Line = Number(val);
+  ADMIN_EDIT_DRAFT.Selection = buildDraftSelection(ADMIN_EDIT_DRAFT);
+  renderAdminEditLegModal();
+}
+
+function setAdminDirection(dir) {
+  const d = String(dir).toUpperCase();
+  if (ADMIN_EDIT_DRAFT.MarketType === 'TOTAL_OVER' || ADMIN_EDIT_DRAFT.MarketType === 'TOTAL_UNDER') {
+    ADMIN_EDIT_DRAFT.MarketType = d === 'UNDER' ? 'TOTAL_UNDER' : 'TOTAL_OVER';
+  }
+  ADMIN_EDIT_DRAFT.Direction = d;
+  ADMIN_EDIT_DRAFT.Selection = buildDraftSelection(ADMIN_EDIT_DRAFT);
+  renderAdminEditLegModal();
+}
+
+async function submitAdminEditLeg() {
+  const code = document.getElementById('adminCodeInput').value.trim();
+  if (!code) { showToast('Enter your commissioner code'); return; }
+  localStorage.setItem(COMMISH_KEY, code);
+
+  await postAction({
+    action: 'admin_edit_leg',
+    commishCode: code,
+    legId: ADMIN_EDIT_DRAFT.LegId,
+    marketType: ADMIN_EDIT_DRAFT.MarketType,
+    direction: ADMIN_EDIT_DRAFT.Direction,
+    line: ADMIN_EDIT_DRAFT.Line,
+    odds: Number(document.getElementById('adminOddsInput').value || -110),
+    selection: document.getElementById('adminSelInput').value.trim(),
+    recalcParlay: true
+  }, () => {
+    closeTicketModal();
+    showToast('Exact line updated!');
+  });
 }
 
 function openSplitModal() {
