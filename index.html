@@ -52,10 +52,7 @@
             </div>
           </div>
         </div>
-        <div class="flex items-center space-x-1.5 shrink-0">
-          <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="h-11 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
-            <span>🏈</span><span>NFL Lines</span>
-          </button>
+        <div class="flex items-center space-x-2 shrink-0">
           <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <span>🔔</span>
           </button>
@@ -103,10 +100,14 @@
 
   <!-- Bottom Tab Bar -->
   <nav role="tablist" aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
-    <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
+    <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
       <button type="button" role="tab" aria-selected="true" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
         <span class="text-lg" aria-hidden="true">🔥</span>
-        <span class="text-[11px]">Sweat &amp; Picks</span>
+        <span class="text-[11px]">Sweat</span>
+      </button>
+      <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="flex flex-col items-center justify-center space-y-0.5 text-emerald-400 font-semibold hover:text-emerald-300">
+        <span class="text-lg" aria-hidden="true">🏈</span>
+        <span class="text-[11px]">NFL Lines</span>
       </button>
       <button type="button" role="tab" aria-selected="false" onclick="switchTab('bankroll')" id="nav-bankroll" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
         <span class="text-lg" aria-hidden="true">💰</span>
@@ -476,10 +477,10 @@ function switchTab(tab) {
 function renderAll() {
   if (!APP_STATE) return;
   const meta = APP_STATE.meta || {};
-  document.getElementById('subHeader').textContent = `NFL ${meta.seasonYear || 2026} · Week ${meta.currentWeek || 1}`;
+  document.getElementById('subHeader').textContent = `Wk ${meta.currentWeek || 1}`;
   if (meta.syncedAt) {
     const d = new Date(meta.syncedAt);
-    document.getElementById('syncTime').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    document.getElementById('syncTime').textContent = `· ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   }
   renderSweatTab();
   renderBankrollTab();
