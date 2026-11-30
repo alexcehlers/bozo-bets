@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" class="bg-slate-900">
 <head>
   <meta charset="UTF-8">
@@ -7,15 +7,24 @@
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="noindex, nofollow">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Bozo Bets">
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <title>Bozo Bets — NFL Parlay Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html { color-scheme: dark; background-color: #0f172a; margin: 0; padding: 0; }
-    body { background-color: #020617; margin: 0; padding: 0; }
+    html { color-scheme: dark; background-color: #0f172a; margin: 0; padding: 0; overscroll-behavior-y: contain; }
+    body { background-color: #020617; margin: 0; padding: 0; overscroll-behavior-y: contain; }
+    button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
     .app-header { padding-top: env(safe-area-inset-top, 0px); }
     @media (display-mode: standalone) {
       .app-header { padding-top: calc(env(safe-area-inset-top, 0px) + 18px); }
@@ -39,22 +48,22 @@
             <div class="flex items-center space-x-1.5 mt-0.5 text-xs font-medium text-slate-400">
               <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-fast shrink-0"></span>
               <span id="subHeader" class="text-indigo-300 font-semibold truncate">Loading NFL...</span>
-              <span id="syncTime" class="text-slate-500 font-mono shrink-0"></span>
+              <span id="syncTime" class="text-slate-400 font-mono shrink-0"></span>
             </div>
           </div>
         </div>
-        <div class="flex items-center space-x-2 shrink-0">
-          <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="h-10 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button type="button" onclick="openSlateNavigator(MY_NAME || 'Alex')" class="h-11 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1 transition active:scale-95">
             <span>🏈</span><span>NFL Lines</span>
           </button>
-          <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+          <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <span>🔔</span>
           </button>
-          <button type="button" onclick="openAdminMenu()" id="adminMenuBtn" aria-label="Commissioner Menu" title="Commissioner Admin Menu" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+          <button type="button" onclick="openAdminMenu()" id="adminMenuBtn" aria-label="Commissioner Menu" title="Commissioner Admin Menu" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <span>🛡️</span>
           </button>
-          <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           </button>
         </div>
       </div>
@@ -62,40 +71,57 @@
     <div id="topLoader" class="hidden h-0.5 w-full bg-indigo-500 animate-pulse"></div>
   </header>
 
+  <!-- Offline Status Banner -->
+  <div id="offlineBanner" class="hidden max-w-xl mx-auto px-4 pt-3">
+    <div class="bg-amber-950/60 border border-amber-500/40 rounded-2xl px-3.5 py-2 text-xs font-semibold text-amber-200 flex items-center justify-between">
+      <span>📡 You're offline — showing last synced data</span>
+      <button type="button" onclick="manualRefresh()" class="underline font-bold">Retry</button>
+    </div>
+  </div>
+
+  <!-- Pull-to-Refresh Indicator -->
+  <div id="pullToRefreshBanner" class="max-w-xl mx-auto overflow-hidden h-0 opacity-0 flex items-center justify-center">
+    <div class="px-4 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 flex items-center space-x-2 shadow-md">
+      <span id="pullToRefreshSpinner" class="hidden w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
+      <span id="pullToRefreshIcon" class="inline-block transition-transform duration-150">↓</span>
+      <span id="pullToRefreshText">Pull to refresh</span>
+    </div>
+  </div>
+
   <!-- Toast Banner -->
-  <div id="toast" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
+  <div id="toast" role="status" aria-live="polite" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
     <span id="toastText"></span>
-    <span class="opacity-60 text-[10px] shrink-0">✕</span>
+    <span class="opacity-60 text-[10px] shrink-0" aria-hidden="true">✕</span>
   </div>
 
   <!-- Main Content -->
   <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
-    <section id="tab-sweat" class="space-y-4"></section>
-    <section id="tab-bankroll" class="hidden space-y-4"></section>
-    <section id="tab-bozo" class="hidden space-y-4"></section>
+    <section id="tab-sweat" role="tabpanel" aria-labelledby="nav-sweat" class="space-y-4"></section>
+    <section id="tab-bankroll" role="tabpanel" aria-labelledby="nav-bankroll" class="hidden space-y-4"></section>
+    <section id="tab-bozo" role="tabpanel" aria-labelledby="nav-bozo" class="hidden space-y-4"></section>
   </main>
 
   <!-- Bottom Tab Bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
+  <nav role="tablist" aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
     <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
-      <button type="button" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
-        <span class="text-lg">🔥</span>
+      <button type="button" role="tab" aria-selected="true" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
+        <span class="text-lg" aria-hidden="true">🔥</span>
         <span class="text-[11px]">Sweat &amp; Picks</span>
       </button>
-      <button type="button" onclick="switchTab('bankroll')" id="nav-bankroll" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
-        <span class="text-lg">💰</span>
+      <button type="button" role="tab" aria-selected="false" onclick="switchTab('bankroll')" id="nav-bankroll" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
+        <span class="text-lg" aria-hidden="true">💰</span>
         <span class="text-[11px]">Bankroll</span>
       </button>
-      <button type="button" onclick="switchTab('bozo')" id="nav-bozo" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
-        <span class="text-lg">🤡</span>
+      <button type="button" role="tab" aria-selected="false" onclick="switchTab('bozo')" id="nav-bozo" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold">
+        <span class="text-lg" aria-hidden="true">🤡</span>
         <span class="text-[11px]">Bozo Index</span>
       </button>
     </div>
   </nav>
 
   <!-- DraftKings-Style NFL Slate & Game Hub Navigator -->
-  <div id="navModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm hidden flex flex-col">
-    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between max-w-xl w-full mx-auto">
+  <div id="navModal" role="dialog" aria-modal="true" aria-label="NFL Games Navigator" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm hidden flex flex-col">
+    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between max-w-xl w-full mx-auto app-header">
       <div class="min-w-0">
         <div class="flex items-center space-x-2">
           <span id="navPickingBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-black uppercase">Picking: Alex</span>
@@ -103,7 +129,7 @@
         </div>
         <h3 id="navTitle" class="font-black text-sm text-white mt-1 truncate">NFL Games of the Day</h3>
       </div>
-      <button type="button" onclick="closeSlateNavigator()" class="text-slate-400 hover:text-white h-9 w-9 rounded-full bg-slate-800 flex items-center justify-center font-bold shrink-0">✕</button>
+      <button type="button" onclick="closeSlateNavigator()" aria-label="Close NFL Navigator" class="text-slate-400 hover:text-white h-11 w-11 -mr-1 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-9 w-9 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
     </div>
     <div id="navBody" class="flex-1 overflow-y-auto no-scrollbar max-w-xl w-full mx-auto px-4 py-3 space-y-3 pb-24"></div>
   </div>
@@ -241,19 +267,137 @@ let SLIP_DRAFT = null;
 // INIT & DATA FETCHING
 // ============================================================================
 
+let LAST_SYNC_MS = 0;
+
 document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').then(() => refreshPushBellState()).catch(() => {});
   }
+
+  window.addEventListener('online', () => {
+    document.getElementById('offlineBanner').classList.add('hidden'); syncBodyScrollLock();
+    loadDashboard();
+  });
+  window.addEventListener('offline', () => {
+    document.getElementById('offlineBanner').classList.remove('hidden'); syncBodyScrollLock();
+  });
+  if (!navigator.onLine) {
+    document.getElementById('offlineBanner').classList.remove('hidden'); syncBodyScrollLock();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (Date.now() - LAST_SYNC_MS > 60000)) {
+      loadDashboard();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTopOpenModal();
+  });
+
+  initPullToRefresh();
+
   const cached = localStorage.getItem(CACHE_KEY);
   if (cached) {
     try {
       APP_STATE = JSON.parse(cached);
       renderAll();
     } catch (e) {}
+  } else {
+    renderSkeleton();
   }
   loadDashboard();
 });
+
+function renderSkeleton() {
+  document.getElementById('tab-sweat').innerHTML = `
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4 animate-pulse">
+      <div class="h-4 w-28 bg-slate-800 rounded-full"></div>
+      <div class="h-6 w-52 bg-slate-800 rounded-xl"></div>
+      <div class="h-2 w-full bg-slate-800 rounded-full"></div>
+      <div class="h-10 w-full bg-slate-800 rounded-xl"></div>
+    </div>
+    ${[1, 2, 3, 4].map(() => `
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 animate-pulse">
+        <div class="h-4 w-24 bg-slate-800 rounded"></div>
+        <div class="h-5 w-48 bg-slate-800 rounded"></div>
+      </div>`).join('')}
+  `;
+}
+
+function syncBodyScrollLock() {
+  const modalIds = ['slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'navModal'];
+  const anyOpen = modalIds.some(id => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains('hidden');
+  });
+  document.body.style.overflow = anyOpen ? 'hidden' : '';
+}
+
+function closeTopOpenModal() {
+  const order = [
+    ['slipModal', closeSlipModal],
+    ['scanModal', closeScanModal],
+    ['gameCenterModal', closeGameCenter],
+    ['ticketModal', closeTicketModal],
+    ['playerModal', closePlayerModal],
+    ['splitModal', closeSplitModal],
+    ['adminModal', closeAdminMenu],
+    ['navModal', closeSlateNavigator]
+  ];
+  for (const [id, fn] of order) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) {
+      fn();
+      return;
+    }
+  }
+}
+
+function initPullToRefresh() {
+  let startY = 0;
+  let pulling = false;
+  const banner = document.getElementById('pullToRefreshBanner');
+  const icon = document.getElementById('pullToRefreshIcon');
+  const txt = document.getElementById('pullToRefreshText');
+  const spin = document.getElementById('pullToRefreshSpinner');
+
+  document.addEventListener('touchstart', (e) => {
+    if (window.scrollY <= 0 && !document.body.style.overflow && e.touches.length === 1) {
+      startY = e.touches[0].clientY;
+      pulling = true;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!pulling) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 10 && window.scrollY <= 0) {
+      const h = Math.min(48, Math.round(dy * 0.45));
+      banner.style.height = h + 'px';
+      banner.style.opacity = Math.min(1, h / 36);
+      const ready = dy > 85;
+      icon.style.transform = ready ? 'rotate(180deg)' : 'rotate(0deg)';
+      txt.textContent = ready ? 'Release to refresh' : 'Pull to refresh';
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', async () => {
+    if (!pulling) return;
+    pulling = false;
+    const h = parseInt(banner.style.height || '0', 10);
+    if (h >= 38) {
+      spin.classList.remove('hidden'); syncBodyScrollLock();
+      icon.classList.add('hidden'); syncBodyScrollLock();
+      txt.textContent = 'Refreshing...';
+      await loadDashboard();
+      spin.classList.add('hidden'); syncBodyScrollLock();
+      icon.classList.remove('hidden'); syncBodyScrollLock();
+    }
+    banner.style.height = '0px';
+    banner.style.opacity = '0';
+  });
+}
 
 async function loadDashboard(seasonFilter) {
   const filter = seasonFilter || BOZO_SEASON_FILTER || 'ALL';
@@ -263,13 +407,14 @@ async function loadDashboard(seasonFilter) {
     const data = await res.json();
     if (data && data.ok) {
       APP_STATE = data;
+      LAST_SYNC_MS = Date.now();
       localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       renderAll();
     } else {
-      showToast('Failed to load dashboard');
+      showToast('❌ Failed to load dashboard', 'error');
     }
   } catch (err) {
-    showToast('Offline — showing cached data');
+    showToast('📡 Offline — showing cached data', 'info');
   } finally {
     setSyncing(false);
   }
@@ -321,6 +466,7 @@ function switchTab(tab) {
   ['sweat', 'bankroll', 'bozo'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
     const nav = document.getElementById(`nav-${t}`);
+    nav.setAttribute('aria-selected', t === tab ? 'true' : 'false');
     nav.className = t === tab
       ? 'flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold'
       : 'flex flex-col items-center justify-center space-y-0.5 text-slate-400 font-semibold';
@@ -560,7 +706,7 @@ function renderHistoryCard(p) {
           <div class="text-xs font-black ${st === 'WON' || st === 'CASHOUT' ? 'text-emerald-400' : (st === 'LOST' ? 'text-rose-400' : 'text-slate-300')}">
             ${st === 'WON' || st === 'CASHOUT' ? '+$' + p.ActualPayout : (st === 'LOST' ? '-$' + p.Stake : st)}
           </div>
-          <div class="text-[10px] text-slate-500">Tap to expand</div>
+          <div class="text-[10px] text-slate-400">Tap to expand</div>
         </div>
       </summary>
       <div class="mt-3 pt-2 border-t border-slate-800 space-y-1">
@@ -592,7 +738,7 @@ async function openSlateNavigator(pickerName) {
 
   document.getElementById('navPickingBadge').textContent = `Picking: ${NAV_PICKER}`;
   updateNavQuotaPill(APP_STATE && APP_STATE.meta ? APP_STATE.meta.oddsCreditsRemaining : null, true);
-  document.getElementById('navModal').classList.remove('hidden');
+  document.getElementById('navModal').classList.remove('hidden'); syncBodyScrollLock();
   renderNavigator();
 
   // Fetch cached/bulk DK slate (3 credits max every 6h)
@@ -609,7 +755,7 @@ async function openSlateNavigator(pickerName) {
 }
 
 function closeSlateNavigator() {
-  document.getElementById('navModal').classList.add('hidden');
+  document.getElementById('navModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function updateNavQuotaPill(rem, fromCache) {
@@ -707,17 +853,17 @@ function renderDkGameCard(g) {
       </div>
 
       <div class="grid grid-cols-12 gap-1.5 items-center text-xs">
-        <div class="col-span-5 text-[10px] font-bold uppercase text-slate-500">Matchup</div>
-        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-500">Spread</div>
-        <div class="col-span-3 text-center text-[10px] font-bold uppercase text-slate-500">Total</div>
-        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-500">ML</div>
+        <div class="col-span-5 text-[10px] font-bold uppercase text-slate-400">Matchup</div>
+        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-400">Spread</div>
+        <div class="col-span-3 text-center text-[10px] font-bold uppercase text-slate-400">Total</div>
+        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-400">ML</div>
 
         <!-- Away Row -->
         <div class="col-span-5 flex items-center space-x-2 min-w-0">
           ${g.away.logo ? `<img src="${g.away.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
           <div class="min-w-0">
             <div class="font-black text-white truncate">${escapeHtml(g.away.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.away.score}</span>` : ''}</div>
-            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(g.away.record || '')}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(g.away.record || '')}</div>
           </div>
         </div>
         <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
@@ -737,7 +883,7 @@ function renderDkGameCard(g) {
           ${g.home.logo ? `<img src="${g.home.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
           <div class="min-w-0">
             <div class="font-black text-white truncate">${escapeHtml(g.home.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.home.score}</span>` : ''}</div>
-            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(g.home.record || '')}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(g.home.record || '')}</div>
           </div>
         </div>
         <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
@@ -894,7 +1040,7 @@ function renderGameHub(body) {
             <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs transition">
               <span class="font-bold text-white">${escapeHtml(i.playerName)} <span class="text-slate-400 font-normal">Anytime TD</span></span>
               <span class="font-mono font-black text-emerald-400">${formatOdds(i.odds)}</span>
-            </button>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No ATTD markets returned for this game yet.</div>'}
+            </button>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">No ATTD markets returned for this game yet.</div>'}
         </div>`;
     }
   } else if (NAV_GAME_TAB === 'PROPS') {
@@ -938,7 +1084,7 @@ function renderGameHub(body) {
                     </button>` : '<div class="py-1.5 px-2 rounded-lg bg-slate-950/40 border border-slate-800/50 text-center text-[10px] text-slate-600 flex items-center justify-center">—</div>'}
                 </div>
               </div>`).join('')}
-          </div>`).join('') : '<div class="text-xs text-slate-500 text-center py-4">No props available for this category yet (try Custom).</div>')}
+          </div>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">No props available for this category yet (try Custom).</div>')}
       </div>`;
   } else {
     tabContent = renderCustomLegBuilder(g);
@@ -1075,11 +1221,11 @@ function openSlipDrawer(draft) {
   document.getElementById('slipPickerLabel').textContent = `Locking In For ${SLIP_DRAFT.Picker}`;
   document.getElementById('slipMatchupLabel').textContent = SLIP_DRAFT.Matchup || 'NFL Pick';
   renderSlipBody();
-  document.getElementById('slipModal').classList.remove('hidden');
+  document.getElementById('slipModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closeSlipModal() {
-  document.getElementById('slipModal').classList.add('hidden');
+  document.getElementById('slipModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function buildDraftSelection(d) {
@@ -1284,7 +1430,7 @@ function openConfirmDkModal(parlayId) {
     </div>
     <button type="button" onclick="submitConfirmDk('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
   `;
-  document.getElementById('ticketModal').classList.remove('hidden');
+  document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 async function submitConfirmDk(parlayId) {
@@ -1332,7 +1478,7 @@ function renderBankrollTab() {
       <div class="flex items-center justify-between py-2.5 border-b border-slate-800/70 last:border-0 text-xs">
         <div class="min-w-0 pr-3">
           <div class="font-bold text-slate-200 truncate">${escapeHtml(tx.Notes || tx.Type)}</div>
-          <div class="text-[11px] text-slate-500">${tx.Date || ''} · Pot: $${Number(tx.PotAfter || 0).toFixed(2).replace(/\.00$/, '')}</div>
+          <div class="text-[11px] text-slate-400">${tx.Date || ''} · Pot: $${Number(tx.PotAfter || 0).toFixed(2).replace(/\.00$/, '')}</div>
         </div>
         <div class="font-mono font-bold shrink-0 ${amtCls}">${amtStr}</div>
       </div>`;
@@ -1365,7 +1511,7 @@ function renderBankrollTab() {
     ${chartSvg}
     <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
       <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ledger</h3>
-      <div>${ledgerRows || '<p class="text-xs text-slate-500 py-2">No transactions yet.</p>'}</div>
+      <div>${ledgerRows || '<p class="text-xs text-slate-400 py-2">No transactions yet.</p>'}</div>
     </div>
   `;
 }
@@ -1463,7 +1609,7 @@ function openPlayerModal(name) {
     return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
       <div class="text-[10px] font-bold text-slate-400">${k}</div>
       <div class="text-sm font-black text-white">${m.hitRatePct}%</div>
-      <div class="text-[10px] text-slate-500">${m.wins}-${m.losses}</div>
+      <div class="text-[10px] text-slate-400">${m.wins}-${m.losses}</div>
     </div>`;
   }).join('');
 
@@ -1472,7 +1618,7 @@ function openPlayerModal(name) {
     return `<div class="flex justify-between items-center py-2 border-b border-slate-800/70 last:border-0 text-xs">
       <div>
         <div class="font-semibold text-slate-200">${icon} ${escapeHtml(l.Selection)}</div>
-        <div class="text-[10px] text-slate-500">Wk ${l.Week} · ${escapeHtml(l.Matchup || '')}</div>
+        <div class="text-[10px] text-slate-400">Wk ${l.Week} · ${escapeHtml(l.Matchup || '')}</div>
       </div>
       <span class="font-mono font-bold text-slate-300">${formatOdds(l.Odds)}</span>
     </div>`;
@@ -1492,14 +1638,14 @@ function openPlayerModal(name) {
     ${marketsHtml ? `<div class="space-y-1.5"><div class="text-xs font-bold uppercase text-slate-400">By Bet Type</div><div class="grid grid-cols-3 gap-2">${marketsHtml}</div></div>` : ''}
     <div class="space-y-1.5">
       <div class="text-xs font-bold uppercase text-slate-400">Recent Legs</div>
-      <div class="bg-slate-950 border border-slate-800 rounded-2xl px-3">${legsHtml || '<p class="text-xs text-slate-500 py-3">No legs yet.</p>'}</div>
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl px-3">${legsHtml || '<p class="text-xs text-slate-400 py-3">No legs yet.</p>'}</div>
     </div>
   `;
-  document.getElementById('playerModal').classList.remove('hidden');
+  document.getElementById('playerModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closePlayerModal() {
-  document.getElementById('playerModal').classList.add('hidden');
+  document.getElementById('playerModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 // ============================================================================
@@ -1550,11 +1696,11 @@ function openTicketModal(parlayId) {
     </div>
     <button type="button" onclick="submitTicketUpdate('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
   `;
-  document.getElementById('ticketModal').classList.remove('hidden');
+  document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closeTicketModal() {
-  document.getElementById('ticketModal').classList.add('hidden');
+  document.getElementById('ticketModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 async function submitTicketUpdate(parlayId) {
@@ -1584,7 +1730,7 @@ function openAdminEditLegModal(legId) {
 
   ADMIN_EDIT_DRAFT = targetLeg;
   renderAdminEditLegModal();
-  document.getElementById('ticketModal').classList.remove('hidden');
+  document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function renderAdminEditLegModal() {
@@ -1667,11 +1813,11 @@ async function submitAdminEditLeg() {
 }
 
 function openSplitModal() {
-  document.getElementById('splitModal').classList.remove('hidden');
+  document.getElementById('splitModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closeSplitModal() {
-  document.getElementById('splitModal').classList.add('hidden');
+  document.getElementById('splitModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 async function submitCashoutSplit() {
@@ -1829,11 +1975,11 @@ function openScanModal(parlayId) {
   SCAN_MODEL_USED = '';
   SCAN_PREVIEW_URL = '';
   renderScanUploadStep('', '');
-  document.getElementById('scanModal').classList.remove('hidden');
+  document.getElementById('scanModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closeScanModal() {
-  document.getElementById('scanModal').classList.add('hidden');
+  document.getElementById('scanModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function renderScanUploadStep(statusMsg, errorMsg) {
@@ -2006,7 +2152,7 @@ let GC_CACHE = {};
 async function openGameCenter(eventId, matchupLabel) {
   GC_EVENT_ID = String(eventId);
   GC_TAB = 'STATS';
-  document.getElementById('gameCenterModal').classList.remove('hidden');
+  document.getElementById('gameCenterModal').classList.remove('hidden'); syncBodyScrollLock();
   document.getElementById('gameCenterBody').innerHTML = `<div class="p-10 text-center text-xs text-slate-400">Loading ${escapeHtml(matchupLabel || 'NFL')} Game Center...</div>`;
 
   const cached = GC_CACHE[GC_EVENT_ID];
@@ -2026,7 +2172,7 @@ async function openGameCenter(eventId, matchupLabel) {
 }
 
 function closeGameCenter() {
-  document.getElementById('gameCenterModal').classList.add('hidden');
+  document.getElementById('gameCenterModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function switchGcTab(tab) {
@@ -2107,7 +2253,7 @@ function renderGameCenter(raw) {
 
       <!-- Linescore -->
       <table class="w-full text-[11px] font-mono text-center border-t border-slate-800 pt-2">
-        <tr class="text-slate-500"><th class="text-left py-1">Team</th>${qHeaders.map(q => `<th>${q}</th>`).join('')}<th class="text-white">T</th></tr>
+        <tr class="text-slate-400"><th class="text-left py-1">Team</th>${qHeaders.map(q => `<th>${q}</th>`).join('')}<th class="text-white">T</th></tr>
         <tr class="text-slate-300"><td class="text-left font-bold py-0.5">${escapeHtml(away.team ? away.team.abbreviation : '')}</td>${qHeaders.map((_, i) => `<td>${awayLs[i] || '0'}</td>`).join('')}<td class="font-black text-white">${away.score || '0'}</td></tr>
         <tr class="text-slate-300"><td class="text-left font-bold py-0.5">${escapeHtml(home.team ? home.team.abbreviation : '')}</td>${qHeaders.map((_, i) => `<td>${homeLs[i] || '0'}</td>`).join('')}<td class="font-black text-white">${home.score || '0'}</td></tr>
       </table>
@@ -2156,7 +2302,7 @@ function renderGcStatsTab(raw, away, home, propPlayerNames) {
             <div class="space-y-1">
               <div class="text-[10px] font-bold uppercase text-slate-400">${escapeHtml(grp.name)}</div>
               <table class="w-full text-[11px] font-mono">
-                <tr class="text-slate-500 text-right"><th class="text-left font-sans">Player</th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join('')}</tr>
+                <tr class="text-slate-400 text-right"><th class="text-left font-sans">Player</th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join('')}</tr>
                 ${athletes.map(a => {
                   const pName = (a.athlete && a.athlete.displayName) || '';
                   const isProp = propPlayerNames.some(pn => pName.toLowerCase().includes(pn) || pn.includes(pName.toLowerCase()));
@@ -2199,7 +2345,7 @@ function renderGcStatsTab(raw, away, home, propPlayerNames) {
       </div>`;
   }
 
-  return `<div class="space-y-3">${playerSections || '<div class="text-xs text-slate-500 text-center py-4">Box score stats will appear once kickoff starts.</div>'}${teamCompHtml}</div>`;
+  return `<div class="space-y-3">${playerSections || '<div class="text-xs text-slate-400 text-center py-4">Box score stats will appear once kickoff starts.</div>'}${teamCompHtml}</div>`;
 }
 
 function renderGcPlaysTab(raw) {
@@ -2232,7 +2378,7 @@ function renderGcPlaysTab(raw) {
               <span class="font-mono text-white">${sp.awayScore} - ${sp.homeScore}</span>
             </div>
             <div class="text-slate-300">${escapeHtml(sp.text || '')}</div>
-          </div>`).join('') : '<div class="py-4 text-center text-xs text-slate-500">No scoring plays yet.</div>'}
+          </div>`).join('') : '<div class="py-4 text-center text-xs text-slate-400">No scoring plays yet.</div>'}
       </div>
     </div>`;
 
@@ -2245,11 +2391,11 @@ function renderGcPlaysTab(raw) {
 
 function openAdminMenu() {
   renderAdminMenuBody();
-  document.getElementById('adminModal').classList.remove('hidden');
+  document.getElementById('adminModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
 function closeAdminMenu() {
-  document.getElementById('adminModal').classList.add('hidden');
+  document.getElementById('adminModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function renderAdminMenuBody() {

@@ -1,6 +1,14 @@
-const CACHE_NAME = 'bozo-bets-v2';
+const CACHE_NAME = 'bozo-bets-v3';
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -56,8 +64,8 @@ self.addEventListener('push', (event) => {
 
     return self.registration.showNotification(title, {
       body: body,
-      icon: './icon.svg',
-      badge: './icon.svg',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
       tag: tag,
       renotify: true,
       data: { url: './' }
