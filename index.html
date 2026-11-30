@@ -50,6 +50,9 @@
           <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <span>🔔</span>
           </button>
+          <button type="button" onclick="openAdminMenu()" id="adminMenuBtn" aria-label="Commissioner Menu" title="Commissioner Admin Menu" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+            <span>🛡️</span>
+          </button>
           <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           </button>
@@ -180,6 +183,17 @@
         <button type="button" onclick="closeGameCenter()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
       </div>
       <div id="gameCenterBody" class="px-5 pb-6 pt-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- 🛡️ Commissioner Admin Menu Modal -->
+  <div id="adminModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeAdminMenu()" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-3 pb-3 flex items-center justify-between">
+        <h3 class="font-black text-sm uppercase tracking-wider text-amber-400">🛡️ Commissioner Menu</h3>
+        <button type="button" onclick="closeAdminMenu()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="adminModalBody" class="px-5 py-4 space-y-4"></div>
     </div>
   </div>
 
@@ -350,9 +364,6 @@ function renderSweatTab() {
             <div class="text-xl font-black text-emerald-400">$${br.nextSuggestedStake || 40}</div>
           </div>
         </div>
-        <button type="button" onclick="startWeeklyParlay()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-black text-white transition active:scale-[0.99]">
-          ＋ Initialize Week ${meta.currentWeek || 1} Board
-        </button>
       </div>
       <div class="space-y-2.5">${emptySlots}</div>`;
     return;
@@ -382,32 +393,12 @@ function renderSweatTab() {
     return `<div class="h-2 flex-1 rounded-full ${color}"></div>`;
   }).join('');
 
-  const primaryActions = isBuilding
-    ? `
-      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
-        <span>📋</span><span>Copy Slip</span>
-      </button>
-      <button type="button" onclick="openScanModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-bold text-indigo-200 flex items-center justify-center space-x-1 transition active:scale-95">
-        <span>📸</span><span>Scan Slip</span>
-      </button>
-      <button type="button" onclick="openConfirmDkModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1 shadow transition active:scale-95">
-        <span>✅</span><span>Placed</span>
-      </button>`
-    : `
-      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
-        <span>📋</span><span>Copy Slip</span>
-      </button>
-      <button type="button" onclick="openScanModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-bold text-indigo-200 flex items-center justify-center space-x-1 transition active:scale-95">
-        <span>📸</span><span>Scan Slip</span>
-      </button>
-      <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
-        <span>✏️</span><span>Edit Bet</span>
-      </button>`;
+  const primaryActions = `
+    <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="col-span-3 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+      <span>📋</span><span>Copy DraftKings Slip</span>
+    </button>`;
 
-  const nextWeekBtn = !isBuilding ? `
-    <button type="button" onclick="startWeeklyParlay()" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-700 text-xs font-bold text-indigo-300 transition">
-      ＋ Start Next Parlay Board
-    </button>` : '';
+  const nextWeekBtn = '';
 
   const pastParlays = parlays.filter(p => p.ParlayId !== active.ParlayId);
   const historyHtml = pastParlays.length ? `
@@ -498,7 +489,6 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
          ${leg.EventId ? `<button type="button" onclick="openGameCenter('${leg.EventId}', '${escapeHtml(leg.Matchup || '')}')" class="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-bold">📊 Game</button>` : ''}
-         <button type="button" onclick="openAdminEditLegModal('${leg.LegId}')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">🛠️ Tweak</button>
        </div>`;
 
   return `
@@ -559,9 +549,6 @@ function renderHistoryCard(p) {
       </summary>
       <div class="mt-3 pt-2 border-t border-slate-800 space-y-1">
         ${legsMini}
-        <div class="pt-2 flex justify-end space-x-2">
-          <button type="button" onclick="openTicketModal('${p.ParlayId}')" class="text-[11px] text-indigo-400 font-semibold">Edit Ticket</button>
-        </div>
       </div>
     </details>`;
 }
@@ -1260,7 +1247,7 @@ async function clearPick(legId, pickerName) {
 
 async function startWeeklyParlay() {
   const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
-  await postAction({ action: 'start_weekly_parlay', week: week }, () => showToast(`Week ${week} board ready!`));
+  await postAction({ action: 'start_weekly_parlay', commishCode: localStorage.getItem(COMMISH_KEY) || '', week: week }, () => showToast(`Week ${week} board ready!`));
 }
 
 function openConfirmDkModal(parlayId) {
@@ -1287,6 +1274,7 @@ function openConfirmDkModal(parlayId) {
 async function submitConfirmDk(parlayId) {
   await postAction({
     action: 'confirm_dk_placed',
+    commishCode: localStorage.getItem(COMMISH_KEY) || '',
     parlayId: parlayId,
     stake: Number(document.getElementById('dkStake').value),
     combinedOdds: Number(document.getElementById('dkOdds').value)
@@ -1336,14 +1324,9 @@ function renderBankrollTab() {
 
   container.innerHTML = `
     <div class="bg-gradient-to-br from-slate-900 to-emerald-950/30 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">House Money Pot</div>
-          <div class="text-4xl font-black text-white mt-0.5">$${Number(br.currentHousePot || 0).toFixed(2).replace(/\.00$/, '')}</div>
-        </div>
-        <button type="button" onclick="openSplitModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
-          💸 Cashout Split
-        </button>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">House Money Pot</div>
+        <div class="text-4xl font-black text-white mt-0.5">$${Number(br.currentHousePot || 0).toFixed(2).replace(/\.00$/, '')}</div>
       </div>
       ${potStatusBanner}
       <div class="grid grid-cols-3 gap-2 pt-1">
@@ -1561,6 +1544,7 @@ function closeTicketModal() {
 async function submitTicketUpdate(parlayId) {
   await postAction({
     action: 'update_parlay_ticket',
+    commishCode: localStorage.getItem(COMMISH_KEY) || '',
     parlayId: parlayId,
     stake: Number(document.getElementById('editStake').value),
     combinedOdds: Number(document.getElementById('editOdds').value),
@@ -1617,15 +1601,9 @@ function renderAdminEditLegModal() {
       <label class="block text-slate-400 font-semibold mb-1">Selection Label</label>
       <input id="adminSelInput" type="text" value="${escapeHtml(l.Selection)}" oninput="ADMIN_EDIT_DRAFT.Selection=this.value" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
     </div>
-    <div class="grid grid-cols-2 gap-2.5 text-xs">
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">Exact Leg Odds</label>
-        <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
-      </div>
-      <div>
-        <label class="block text-slate-400 font-semibold mb-1">Commissioner Code</label>
-        <input id="adminCodeInput" type="password" value="${escapeHtml(savedCode)}" placeholder="Personal code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
-      </div>
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Exact Leg Odds</label>
+      <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
     </div>
     <button type="button" onclick="submitAdminEditLeg()" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
   `;
@@ -1653,9 +1631,8 @@ function setAdminDirection(dir) {
 }
 
 async function submitAdminEditLeg() {
-  const code = document.getElementById('adminCodeInput').value.trim();
-  if (!code) { showToast('Enter your commissioner code'); return; }
-  localStorage.setItem(COMMISH_KEY, code);
+  const code = localStorage.getItem(COMMISH_KEY) || '';
+  if (!code) { showToast('Unlock Commissioner Menu first'); return; }
 
   await postAction({
     action: 'admin_edit_leg',
@@ -1684,6 +1661,7 @@ function closeSplitModal() {
 async function submitCashoutSplit() {
   await postAction({
     action: 'record_cashout_split',
+    commishCode: localStorage.getItem(COMMISH_KEY) || '',
     amount: Number(document.getElementById('splitAmount').value || 0),
     notes: document.getElementById('splitNotes').value.trim()
   }, () => {
@@ -1820,13 +1798,8 @@ function closeScanModal() {
 }
 
 function renderScanUploadStep(statusMsg) {
-  const savedCode = localStorage.getItem(COMMISH_KEY) || '';
   document.getElementById('scanModalBody').innerHTML = `
     <p class="text-xs text-slate-400">Upload a screenshot of your placed DraftKings bet slip. Gemini Vision will extract exact final lines (e.g. 60+ → 59.5, -6.5), stake, and boosted odds.</p>
-    <div class="text-xs">
-      <label class="block text-slate-400 font-semibold mb-1">Commissioner Code</label>
-      <input id="scanCodeInput" type="password" value="${escapeHtml(savedCode)}" placeholder="Enter your code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
-    </div>
     <label class="block border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-950/15 rounded-2xl p-6 text-center cursor-pointer transition">
       <input id="scanFileInput" type="file" accept="image/*" class="hidden" onchange="handleSlipFileSelect(this.files[0])">
       <div class="text-3xl mb-1">📸</div>
@@ -1863,9 +1836,8 @@ function compressImageToBase64(file) {
 
 async function handleSlipFileSelect(file) {
   if (!file) return;
-  const code = document.getElementById('scanCodeInput').value.trim();
-  if (!code) { showToast('Enter your commissioner code first'); return; }
-  localStorage.setItem(COMMISH_KEY, code);
+  const code = localStorage.getItem(COMMISH_KEY) || '';
+  if (!code) { showToast('Unlock Commissioner Menu first'); return; }
 
   renderScanUploadStep('Reading DraftKings slip with Gemini Vision...');
   try {
@@ -2205,6 +2177,130 @@ function renderGcPlaysTab(raw) {
     </div>`;
 
   return `<div class="space-y-4">${videosHtml}${scoringHtml}</div>`;
+}
+
+// ============================================================================
+// 🛡️ COMMISSIONER ADMIN MENU
+// ============================================================================
+
+function openAdminMenu() {
+  renderAdminMenuBody();
+  document.getElementById('adminModal').classList.remove('hidden');
+}
+
+function closeAdminMenu() {
+  document.getElementById('adminModal').classList.add('hidden');
+}
+
+function renderAdminMenuBody() {
+  const body = document.getElementById('adminModalBody');
+  const code = localStorage.getItem(COMMISH_KEY) || '';
+
+  if (!code) {
+    body.innerHTML = `
+      <div class="space-y-3 text-xs">
+        <p class="text-slate-400">Enter your personal Commissioner Code to access slip scanning, line tweaks, bet placement, and bankroll splits.</p>
+        <input id="commishUnlockInput" type="password" placeholder="Commissioner Code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+        <button type="button" onclick="unlockAdminMenu()" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">🔓 Unlock Commish Tools</button>
+      </div>`;
+    return;
+  }
+
+  const active = APP_STATE && APP_STATE.activeParlay;
+  const parlays = (APP_STATE && APP_STATE.parlays) || [];
+  const isBuilding = active && String(active.Status).toUpperCase() === 'BUILDING';
+
+  const activeLegsHtml = (active && active.legs ? active.legs : []).map(l => `
+    <div class="flex items-center justify-between py-2 border-b border-slate-800/70 last:border-0 text-xs">
+      <div class="min-w-0 pr-2">
+        <div class="font-bold text-white truncate"><span class="text-indigo-300">${escapeHtml(l.Picker)}:</span> ${escapeHtml(l.Selection || 'Empty')}</div>
+        <div class="text-[10px] text-slate-400">${formatOdds(l.Odds)} · ${escapeHtml(l.Status)}</div>
+      </div>
+      <button type="button" onclick="closeAdminMenu(); openAdminEditLegModal('${l.LegId}');" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold shrink-0">🛠️ Tweak</button>
+    </div>`).join('');
+
+  const pastRows = parlays.slice(0, 6).map(p => `
+    <div class="flex items-center justify-between py-2 border-b border-slate-800/70 last:border-0 text-xs">
+      <div class="min-w-0 pr-2">
+        <div class="font-bold text-white truncate">${escapeHtml(p.Title || 'Wk ' + p.Week)}</div>
+        <div class="text-[10px] text-slate-400">${p.Status} · $${p.Stake} · ${formatOdds(p.CombinedOdds)}</div>
+      </div>
+      <button type="button" onclick="closeAdminMenu(); openTicketModal('${p.ParlayId}');" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold shrink-0">✏️ Edit</button>
+    </div>`).join('');
+
+  body.innerHTML = `
+    <div class="grid grid-cols-2 gap-2 text-xs">
+      ${active ? `
+        <button type="button" onclick="closeAdminMenu(); openScanModal('${active.ParlayId}');" class="p-3 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-left space-y-1">
+          <div class="text-lg">📸</div>
+          <div class="font-black text-white">Scan DK Slip</div>
+          <div class="text-[10px] text-indigo-200">Auto-match exact lines</div>
+        </button>` : ''}
+      ${active ? (isBuilding ? `
+        <button type="button" onclick="closeAdminMenu(); openConfirmDkModal('${active.ParlayId}');" class="p-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-left space-y-1">
+          <div class="text-lg">✅</div>
+          <div class="font-black text-white">Mark Placed on DK</div>
+          <div class="text-[10px] text-emerald-200">Start Live Sweat</div>
+        </button>` : `
+        <button type="button" onclick="closeAdminMenu(); openTicketModal('${active.ParlayId}');" class="p-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left space-y-1">
+          <div class="text-lg">✏️</div>
+          <div class="font-black text-white">Edit Active Bet</div>
+          <div class="text-[10px] text-slate-300">Stake, Odds, Cashout</div>
+        </button>`) : ''}
+      <button type="button" onclick="closeAdminMenu(); startWeeklyParlay();" class="p-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left space-y-1">
+        <div class="text-lg">➕</div>
+        <div class="font-black text-white">New Parlay Board</div>
+        <div class="text-[10px] text-slate-400">Start next week's picks</div>
+      </button>
+      <button type="button" onclick="closeAdminMenu(); openSplitModal();" class="p-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left space-y-1">
+        <div class="text-lg">💸</div>
+        <div class="font-black text-white">Cashout Split</div>
+        <div class="text-[10px] text-slate-400">Withdraw house money</div>
+      </button>
+    </div>
+
+    ${activeLegsHtml ? `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1">
+        <div class="text-[10px] font-black uppercase tracking-wider text-amber-400">Tweak Active Parlay Legs</div>
+        ${activeLegsHtml}
+      </div>` : ''}
+
+    ${pastRows ? `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1">
+        <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">Edit Parlay Tickets</div>
+        ${pastRows}
+      </div>` : ''}
+
+    <button type="button" onclick="lockAdminMenu()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">🔒 Lock Commish Menu</button>
+  `;
+}
+
+async function unlockAdminMenu() {
+  const code = document.getElementById('commishUnlockInput').value.trim();
+  if (!code) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'verify_commish_code', commishCode: code })
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      localStorage.setItem(COMMISH_KEY, code);
+      renderAdminMenuBody();
+      showToast('Commish Menu unlocked!');
+    } else {
+      showToast((data && data.message) || 'Invalid code');
+    }
+  } catch (e) {
+    showToast('Network error verifying code');
+  }
+}
+
+function lockAdminMenu() {
+  localStorage.removeItem(COMMISH_KEY);
+  renderAdminMenuBody();
+  showToast('Commish Menu locked');
 }
 </script>
 </body>
