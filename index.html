@@ -606,6 +606,18 @@ function renderSweatTab() {
         <div class="flex space-x-1.5">${progressBars}</div>
       </div>
 
+      ${!isBuilding && active.cashout && active.cashout.available && String(active.Status).toUpperCase() === 'OPEN' ? `
+        <div class="bg-slate-950/75 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">💵 Est. DK Cashout</div>
+            <div class="text-xs text-slate-400 font-mono mt-0.5">$${active.cashout.min} – $${active.cashout.max} · ${active.cashout.liveWinProbPct}% Live Odds</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-lg font-black text-emerald-400 font-mono">~$${active.cashout.mid}</div>
+            <div class="text-[10px] font-bold text-slate-400">${escapeHtml(active.cashout.confidence)}</div>
+          </div>
+        </div>` : ''}
+
       <div class="grid grid-cols-3 gap-2 pt-1">${primaryActions}</div>
     </div>
 
@@ -685,7 +697,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
         </div>` : ''}
 
       <div class="flex items-center justify-between text-[11px]">
-        <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}</span>
+        <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}${!isBuilding && (st === 'LIVE' || st === 'PENDING') && sw.liveProbPct !== undefined ? ` <span class="text-indigo-300 font-mono font-bold">· ${sw.liveProbPct}%</span>` : ''}</span>
         ${controls}
       </div>
     </div>`;
