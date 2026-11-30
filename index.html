@@ -158,6 +158,31 @@
     </div>
   </div>
 
+  <!-- 📸 Scan DraftKings Slip Modal -->
+  <div id="scanModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeScanModal()" class="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-3 pb-3 flex items-center justify-between">
+        <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">📸 Scan DraftKings Bet Slip</h3>
+        <button type="button" onclick="closeScanModal()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="scanModalBody" class="px-5 py-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- 📊 NFL Game Center Modal -->
+  <div id="gameCenterModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeGameCenter()" class="fixed inset-0 z-[55] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="text-base" aria-hidden="true">📊</span>
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">NFL Game Center</h3>
+        </div>
+        <button type="button" onclick="closeGameCenter()" class="text-slate-400 hover:text-white h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="gameCenterBody" class="px-5 pb-6 pt-4 space-y-4"></div>
+    </div>
+  </div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const CACHE_KEY = 'bozo_bets_cache_v2';
@@ -359,18 +384,24 @@ function renderSweatTab() {
 
   const primaryActions = isBuilding
     ? `
-      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
-        <span>📋</span><span>Copy DK Slip</span>
+      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
+        <span>📋</span><span>Copy Slip</span>
       </button>
-      <button type="button" onclick="openConfirmDkModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1.5 shadow transition active:scale-95">
-        <span>✅</span><span>Placed on DK</span>
+      <button type="button" onclick="openScanModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-bold text-indigo-200 flex items-center justify-center space-x-1 transition active:scale-95">
+        <span>📸</span><span>Scan Slip</span>
+      </button>
+      <button type="button" onclick="openConfirmDkModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1 shadow transition active:scale-95">
+        <span>✅</span><span>Placed</span>
       </button>`
     : `
-      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
-        <span>📋</span><span>Copy DK Slip</span>
+      <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
+        <span>📋</span><span>Copy Slip</span>
       </button>
-      <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
-        <span>✏️</span><span>Edit Bet / Cashout</span>
+      <button type="button" onclick="openScanModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-bold text-indigo-200 flex items-center justify-center space-x-1 transition active:scale-95">
+        <span>📸</span><span>Scan Slip</span>
+      </button>
+      <button type="button" onclick="openTicketModal('${active.ParlayId}')" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition active:scale-95">
+        <span>✏️</span><span>Edit Bet</span>
       </button>`;
 
   const nextWeekBtn = !isBuilding ? `
@@ -412,7 +443,7 @@ function renderSweatTab() {
         <div class="flex space-x-1.5">${progressBars}</div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-1">${primaryActions}</div>
+      <div class="grid grid-cols-3 gap-2 pt-1">${primaryActions}</div>
     </div>
 
     <div class="space-y-3">
@@ -466,6 +497,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
        </div>`
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
+         ${leg.EventId ? `<button type="button" onclick="openGameCenter('${leg.EventId}', '${escapeHtml(leg.Matchup || '')}')" class="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-bold">📊 Game</button>` : ''}
          <button type="button" onclick="openAdminEditLegModal('${leg.LegId}')" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">🛠️ Tweak</button>
        </div>`;
 
@@ -718,9 +750,14 @@ function renderDkGameCard(g) {
         </button>
       </div>
 
-      <button type="button" onclick="openGameHub('${g.eventId}')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1.5 transition">
-        <span>🔥</span><span>ATTD, Player Props &amp; Alt Lines →</span>
-      </button>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="openGameHub('${g.eventId}')" class="col-span-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1 transition">
+          <span>🔥</span><span>ATTD, Props &amp; Alts →</span>
+        </button>
+        <button type="button" onclick="openGameCenter('${g.eventId}', '${escapeHtml(g.shortName)}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition">
+          <span>📊</span><span>Stats</span>
+        </button>
+      </div>
     </div>`;
 }
 
@@ -1762,6 +1799,412 @@ async function togglePushAlerts() {
   } catch (err) {
     showToast('Could not enable push alerts');
   }
+}
+
+// ============================================================================
+// 📸 SCAN DRAFTKINGS BET SLIP (GEMINI VISION)
+// ============================================================================
+
+let SCAN_PARLAY_ID = '';
+let SCAN_PARSED = null;
+
+function openScanModal(parlayId) {
+  SCAN_PARLAY_ID = parlayId;
+  SCAN_PARSED = null;
+  renderScanUploadStep();
+  document.getElementById('scanModal').classList.remove('hidden');
+}
+
+function closeScanModal() {
+  document.getElementById('scanModal').classList.add('hidden');
+}
+
+function renderScanUploadStep(statusMsg) {
+  const savedCode = localStorage.getItem(COMMISH_KEY) || '';
+  document.getElementById('scanModalBody').innerHTML = `
+    <p class="text-xs text-slate-400">Upload a screenshot of your placed DraftKings bet slip. Gemini Vision will extract exact final lines (e.g. 60+ → 59.5, -6.5), stake, and boosted odds.</p>
+    <div class="text-xs">
+      <label class="block text-slate-400 font-semibold mb-1">Commissioner Code</label>
+      <input id="scanCodeInput" type="password" value="${escapeHtml(savedCode)}" placeholder="Enter your code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+    </div>
+    <label class="block border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-950/15 rounded-2xl p-6 text-center cursor-pointer transition">
+      <input id="scanFileInput" type="file" accept="image/*" class="hidden" onchange="handleSlipFileSelect(this.files[0])">
+      <div class="text-3xl mb-1">📸</div>
+      <div class="text-sm font-black text-white">Tap to Upload DK Screenshot</div>
+      <div class="text-[11px] text-slate-400 mt-1">PNG / JPG / HEIC · Auto-compressed for fast upload</div>
+    </label>
+    ${statusMsg ? `<div class="text-xs text-center font-bold text-amber-300 animate-pulse">${escapeHtml(statusMsg)}</div>` : ''}
+  `;
+}
+
+function compressImageToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1280;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleSlipFileSelect(file) {
+  if (!file) return;
+  const code = document.getElementById('scanCodeInput').value.trim();
+  if (!code) { showToast('Enter your commissioner code first'); return; }
+  localStorage.setItem(COMMISH_KEY, code);
+
+  renderScanUploadStep('Reading DraftKings slip with Gemini Vision...');
+  try {
+    const b64 = await compressImageToBase64(file);
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'parse_dk_slip',
+        commishCode: code,
+        parlayId: SCAN_PARLAY_ID,
+        mimeType: 'image/jpeg',
+        imageBase64: b64
+      })
+    });
+    const data = await res.json();
+    if (!data || !data.ok || !data.parsed) {
+      renderScanUploadStep('');
+      showToast((data && data.message) || 'Could not parse screenshot');
+      return;
+    }
+    SCAN_PARSED = data.parsed;
+    renderScanReviewStep();
+  } catch (err) {
+    renderScanUploadStep('');
+    showToast('Error scanning screenshot');
+  }
+}
+
+function renderScanReviewStep() {
+  const p = SCAN_PARSED;
+  const parlay = (APP_STATE.parlays || []).find(x => x.ParlayId === SCAN_PARLAY_ID) || {};
+  const isBuilding = String(parlay.Status || '').toUpperCase() === 'BUILDING';
+
+  const legsHtml = (p.legs || []).map((l, idx) => `
+    <div class="bg-slate-950 border ${l.changed ? 'border-amber-500/50' : 'border-slate-800'} rounded-2xl p-3 space-y-1.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-black uppercase">${escapeHtml(l.picker)}</span>
+        ${l.changed ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black">UPDATED</span>' : '<span class="text-[10px] text-emerald-400 font-bold">MATCHED ✓</span>'}
+      </div>
+      <input type="text" value="${escapeHtml(l.selection)}" oninput="SCAN_PARSED.legs[${idx}].selection=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold">
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" step="0.5" value="${l.line}" placeholder="Line" oninput="SCAN_PARSED.legs[${idx}].line=this.value" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 font-mono">
+        <input type="number" value="${l.odds}" placeholder="Odds" oninput="SCAN_PARSED.legs[${idx}].odds=Number(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-emerald-400 font-mono font-bold">
+      </div>
+      ${l.note ? `<div class="text-[10px] text-slate-400">${escapeHtml(l.note)}</div>` : ''}
+    </div>`).join('');
+
+  document.getElementById('scanModalBody').innerHTML = `
+    <div class="grid grid-cols-3 gap-2 text-xs">
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">Stake ($)</label>
+        <input id="scanStake" type="number" step="0.01" value="${p.stake || parlay.Stake || 40}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-mono">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">DK Odds</label>
+        <input id="scanOdds" type="number" value="${p.combinedOdds || parlay.CombinedOdds || 100}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-indigo-300 font-mono font-bold">
+      </div>
+      <div>
+        <label class="block text-slate-400 font-semibold mb-1">To Pay ($)</label>
+        <input id="scanPayout" type="number" step="0.01" value="${p.projectedPayout || parlay.ProjectedPayout || 0}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-emerald-400 font-mono font-bold">
+      </div>
+    </div>
+
+    <div class="space-y-2">${legsHtml}</div>
+
+    ${isBuilding ? `
+      <label class="flex items-center space-x-2 text-xs text-slate-200 font-semibold bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+        <input id="scanMarkPlaced" type="checkbox" checked class="rounded text-emerald-500">
+        <span>Mark Parlay as Placed on DraftKings (Start Live Sweat)</span>
+      </label>` : ''}
+
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="renderScanUploadStep()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Re-Scan</button>
+      <button type="button" onclick="applyScannedSlip()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Apply Exact DK Slip</button>
+    </div>
+  `;
+}
+
+async function applyScannedSlip() {
+  const code = localStorage.getItem(COMMISH_KEY) || '';
+  const markPlacedEl = document.getElementById('scanMarkPlaced');
+  await postAction({
+    action: 'apply_dk_slip',
+    commishCode: code,
+    parlayId: SCAN_PARLAY_ID,
+    stake: Number(document.getElementById('scanStake').value),
+    combinedOdds: Number(document.getElementById('scanOdds').value),
+    projectedPayout: Number(document.getElementById('scanPayout').value),
+    markPlaced: markPlacedEl ? markPlacedEl.checked : false,
+    legs: SCAN_PARSED.legs || []
+  }, () => {
+    closeScanModal();
+    showToast('DraftKings slip synced!');
+  });
+}
+
+// ============================================================================
+// 📊 NFL GAME CENTER (ESPN SUMMARY · PLAYER STATS · KEY PLAYS · HIGHLIGHTS)
+// ============================================================================
+
+let GC_EVENT_ID = '';
+let GC_TAB = 'STATS'; // STATS | PLAYS
+let GC_CACHE = {};
+
+async function openGameCenter(eventId, matchupLabel) {
+  GC_EVENT_ID = String(eventId);
+  GC_TAB = 'STATS';
+  document.getElementById('gameCenterModal').classList.remove('hidden');
+  document.getElementById('gameCenterBody').innerHTML = `<div class="p-10 text-center text-xs text-slate-400">Loading ${escapeHtml(matchupLabel || 'NFL')} Game Center...</div>`;
+
+  const cached = GC_CACHE[GC_EVENT_ID];
+  if (cached && (Date.now() - cached.ts < 30000)) {
+    renderGameCenter(cached.data);
+    return;
+  }
+
+  try {
+    const res = await fetch(`https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${encodeURIComponent(GC_EVENT_ID)}`);
+    const data = await res.json();
+    GC_CACHE[GC_EVENT_ID] = { ts: Date.now(), data: data };
+    renderGameCenter(data);
+  } catch (e) {
+    document.getElementById('gameCenterBody').innerHTML = `<div class="p-8 text-center text-xs text-rose-400">Could not load ESPN Game Center right now.</div>`;
+  }
+}
+
+function closeGameCenter() {
+  document.getElementById('gameCenterModal').classList.add('hidden');
+}
+
+function switchGcTab(tab) {
+  GC_TAB = tab;
+  const cached = GC_CACHE[GC_EVENT_ID];
+  if (cached) renderGameCenter(cached.data);
+}
+
+function renderGameCenter(raw) {
+  const comp = raw && raw.header && raw.header.competitions && raw.header.competitions[0];
+  if (!comp) {
+    document.getElementById('gameCenterBody').innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Game details unavailable.</div>`;
+    return;
+  }
+
+  const competitors = comp.competitors || [];
+  const home = competitors.find(c => c.homeAway === 'home') || competitors[0] || {};
+  const away = competitors.find(c => c.homeAway === 'away') || competitors[1] || {};
+  const statusDesc = (comp.status && comp.status.type && (comp.status.type.shortDetail || comp.status.type.detail)) || '';
+  const situation = (raw.drives && raw.drives.current && raw.drives.current.plays && raw.drives.current.plays.slice(-1)[0]) || null;
+
+  // Linescore
+  const awayLs = (away.linescores || []).map(l => l.displayValue || l.value || '0');
+  const homeLs = (home.linescores || []).map(l => l.displayValue || l.value || '0');
+  const qCount = Math.max(4, awayLs.length, homeLs.length);
+  const qHeaders = Array.from({ length: qCount }, (_, i) => i < 4 ? `Q${i + 1}` : 'OT');
+
+  // Win probability
+  const wpArr = raw.winprobability || [];
+  const latestWp = wpArr.length ? wpArr[wpArr.length - 1] : null;
+  const homeWp = latestWp ? Math.round((latestWp.homeWinPercentage || 0.5) * 100) : null;
+
+  // Bozo legs in this game
+  const activeLegs = (APP_STATE && APP_STATE.activeParlay && APP_STATE.activeParlay.legs) || [];
+  const gameLegs = activeLegs.filter(l => String(l.EventId) === GC_EVENT_ID);
+  const propPlayerNames = gameLegs.map(l => String(l.PlayerName || '').toLowerCase()).filter(Boolean);
+
+  const spotlightHtml = gameLegs.length ? `
+    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-3 space-y-2">
+      <div class="text-[10px] font-black uppercase tracking-wider text-indigo-300">🤡 Bozo Legs in This Game</div>
+      ${gameLegs.map(l => `
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-white font-bold"><span class="text-indigo-300">${escapeHtml(l.Picker)}:</span> ${escapeHtml(l.Selection)}</span>
+          <span class="font-mono text-[11px] ${l.Status === 'HIT' ? 'text-emerald-400' : (l.Status === 'MISS' ? 'text-rose-400' : 'text-amber-300')}">${escapeHtml(l.LiveValue || l.Status)}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const tabContent = GC_TAB === 'STATS'
+    ? renderGcStatsTab(raw, away, home, propPlayerNames)
+    : renderGcPlaysTab(raw, away, home);
+
+  document.getElementById('gameCenterBody').innerHTML = `
+    <!-- Matchup Hero -->
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          ${away.team && away.team.logos && away.team.logos[0] ? `<img src="${away.team.logos[0].href}" class="w-8 h-8 object-contain">` : ''}
+          <div>
+            <div class="font-black text-sm text-white">${escapeHtml(away.team ? away.team.abbreviation : 'AWY')}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml((away.record && away.record[0] && away.record[0].summary) || '')}</div>
+          </div>
+          <div class="text-2xl font-black font-mono text-white pl-2">${away.score || '0'}</div>
+        </div>
+        <div class="text-center px-2">
+          <div class="text-[11px] font-black text-amber-300">${escapeHtml(statusDesc)}</div>
+        </div>
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <div class="text-2xl font-black font-mono text-white pr-2">${home.score || '0'}</div>
+          <div class="text-right">
+            <div class="font-black text-sm text-white">${escapeHtml(home.team ? home.team.abbreviation : 'HME')}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml((home.record && home.record[0] && home.record[0].summary) || '')}</div>
+          </div>
+          ${home.team && home.team.logos && home.team.logos[0] ? `<img src="${home.team.logos[0].href}" class="w-8 h-8 object-contain">` : ''}
+        </div>
+      </div>
+
+      ${situation && situation.text ? `<div class="text-[11px] text-slate-300 bg-slate-900 rounded-xl px-3 py-1.5 border border-slate-800">${escapeHtml(situation.text)}</div>` : ''}
+
+      <!-- Linescore -->
+      <table class="w-full text-[11px] font-mono text-center border-t border-slate-800 pt-2">
+        <tr class="text-slate-500"><th class="text-left py-1">Team</th>${qHeaders.map(q => `<th>${q}</th>`).join('')}<th class="text-white">T</th></tr>
+        <tr class="text-slate-300"><td class="text-left font-bold py-0.5">${escapeHtml(away.team ? away.team.abbreviation : '')}</td>${qHeaders.map((_, i) => `<td>${awayLs[i] || '0'}</td>`).join('')}<td class="font-black text-white">${away.score || '0'}</td></tr>
+        <tr class="text-slate-300"><td class="text-left font-bold py-0.5">${escapeHtml(home.team ? home.team.abbreviation : '')}</td>${qHeaders.map((_, i) => `<td>${homeLs[i] || '0'}</td>`).join('')}<td class="font-black text-white">${home.score || '0'}</td></tr>
+      </table>
+
+      ${homeWp !== null ? `
+        <div class="space-y-1 pt-1">
+          <div class="flex justify-between text-[10px] font-bold text-slate-400">
+            <span>${escapeHtml(away.team ? away.team.abbreviation : 'AWY')} ${100 - homeWp}%</span>
+            <span>Win Probability</span>
+            <span>${homeWp}% ${escapeHtml(home.team ? home.team.abbreviation : 'HME')}</span>
+          </div>
+          <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
+            <div class="bg-indigo-500 h-full" style="width:${100 - homeWp}%"></div>
+            <div class="bg-emerald-500 h-full" style="width:${homeWp}%"></div>
+          </div>
+        </div>` : ''}
+    </div>
+
+    ${spotlightHtml}
+
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="switchGcTab('STATS')" class="py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'STATS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">📊 Player &amp; Team Stats</button>
+      <button type="button" onclick="switchGcTab('PLAYS')" class="py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'PLAYS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">🎬 Plays &amp; Highlights</button>
+    </div>
+
+    ${tabContent}
+  `;
+}
+
+function renderGcStatsTab(raw, away, home, propPlayerNames) {
+  const teamsBox = (raw.boxscore && raw.boxscore.players) || [];
+  const catsToShow = ['passing', 'rushing', 'receiving'];
+
+  const playerSections = teamsBox.map(tb => {
+    const abbr = tb.team ? tb.team.abbreviation : '';
+    const groups = (tb.statistics || []).filter(g => catsToShow.includes(String(g.name).toLowerCase()));
+    if (!groups.length) return '';
+    return `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+        <div class="text-xs font-black text-indigo-300">${escapeHtml(abbr)} Box Score</div>
+        ${groups.map(grp => {
+          const labels = (grp.labels || []).slice(0, 5);
+          const athletes = (grp.athletes || []).slice(0, 5);
+          if (!athletes.length) return '';
+          return `
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold uppercase text-slate-400">${escapeHtml(grp.name)}</div>
+              <table class="w-full text-[11px] font-mono">
+                <tr class="text-slate-500 text-right"><th class="text-left font-sans">Player</th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join('')}</tr>
+                ${athletes.map(a => {
+                  const pName = (a.athlete && a.athlete.displayName) || '';
+                  const isProp = propPlayerNames.some(pn => pName.toLowerCase().includes(pn) || pn.includes(pName.toLowerCase()));
+                  const stats = (a.stats || []).slice(0, 5);
+                  return `<tr class="${isProp ? 'bg-emerald-500/15 text-emerald-300 font-bold' : 'text-slate-300'} border-t border-slate-800/60 text-right">
+                    <td class="text-left font-sans py-1 pr-2 truncate max-w-[120px]">${isProp ? '🎯 ' : ''}${escapeHtml(pName)}</td>
+                    ${stats.map(s => `<td>${escapeHtml(s)}</td>`).join('')}
+                  </tr>`;
+                }).join('')}
+              </table>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+
+  const teamStats = (raw.boxscore && raw.boxscore.teams) || [];
+  let teamCompHtml = '';
+  if (teamStats.length === 2) {
+    const t0 = teamStats[0].statistics || [];
+    const t1 = teamStats[1].statistics || [];
+    const wanted = ['totalYards', 'netPassingYards', 'rushingYards', 'firstDowns', 'thirdDownEff', 'turnovers', 'possessionTime'];
+    const rows = wanted.map(k => {
+      const s0 = t0.find(x => x.name === k);
+      const s1 = t1.find(x => x.name === k);
+      if (!s0 || !s1) return '';
+      return `<div class="flex items-center justify-between py-1.5 border-b border-slate-800/60 last:border-0 text-xs">
+        <span class="font-mono font-bold text-slate-200 w-16">${escapeHtml(s0.displayValue)}</span>
+        <span class="text-[11px] text-slate-400 text-center">${escapeHtml(s0.label)}</span>
+        <span class="font-mono font-bold text-slate-200 w-16 text-right">${escapeHtml(s1.displayValue)}</span>
+      </div>`;
+    }).join('');
+    teamCompHtml = `
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+        <div class="flex justify-between text-[11px] font-black text-slate-300 pb-1.5 border-b border-slate-800">
+          <span>${escapeHtml(teamStats[0].team ? teamStats[0].team.abbreviation : '')}</span>
+          <span>TEAM STATS</span>
+          <span>${escapeHtml(teamStats[1].team ? teamStats[1].team.abbreviation : '')}</span>
+        </div>
+        ${rows}
+      </div>`;
+  }
+
+  return `<div class="space-y-3">${playerSections || '<div class="text-xs text-slate-500 text-center py-4">Box score stats will appear once kickoff starts.</div>'}${teamCompHtml}</div>`;
+}
+
+function renderGcPlaysTab(raw) {
+  const videos = (raw.videos || []).slice(0, 6);
+  const scoring = (raw.scoringPlays || []).slice().reverse();
+
+  const videosHtml = videos.length ? `
+    <div class="space-y-2">
+      <div class="text-[11px] font-bold uppercase text-slate-400">🎬 Highlights</div>
+      <div class="grid grid-cols-2 gap-2">
+        ${videos.map(v => {
+          const href = (v.links && v.links.web && v.links.web.href) || '#';
+          return `
+            <a href="${href}" target="_blank" rel="noopener" class="bg-slate-950 border border-slate-800 hover:border-indigo-500 rounded-xl overflow-hidden block transition">
+              ${v.thumbnail ? `<img src="${v.thumbnail}" class="w-full h-20 object-cover">` : ''}
+              <div class="p-2 text-[11px] font-bold text-slate-200 line-clamp-2">${escapeHtml(v.headline || 'Watch Highlight')}</div>
+            </a>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  const scoringHtml = `
+    <div class="space-y-2">
+      <div class="text-[11px] font-bold uppercase text-slate-400">🏈 Scoring Plays</div>
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl px-3 divide-y divide-slate-800/70">
+        ${scoring.length ? scoring.map(sp => `
+          <div class="py-2.5 text-xs space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold text-indigo-300">
+              <span>${escapeHtml(sp.team ? sp.team.abbreviation : '')} · Q${sp.period && sp.period.number ? sp.period.number : ''} ${escapeHtml(sp.clock ? sp.clock.displayValue : '')}</span>
+              <span class="font-mono text-white">${sp.awayScore} - ${sp.homeScore}</span>
+            </div>
+            <div class="text-slate-300">${escapeHtml(sp.text || '')}</div>
+          </div>`).join('') : '<div class="py-4 text-center text-xs text-slate-500">No scoring plays yet.</div>'}
+      </div>
+    </div>`;
+
+  return `<div class="space-y-4">${videosHtml}${scoringHtml}</div>`;
 }
 </script>
 </body>
