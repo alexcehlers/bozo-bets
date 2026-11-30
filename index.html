@@ -52,15 +52,9 @@
             </div>
           </div>
         </div>
-        <div class="flex items-center space-x-2 shrink-0">
-          <button type="button" onclick="togglePushAlerts()" id="pushBtn" aria-label="Toggle push notifications" title="All-Legs-Locked Push Alerts" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
-            <span>🔔</span>
-          </button>
-          <button type="button" onclick="openAdminMenu()" id="adminMenuBtn" aria-label="Commissioner Menu" title="Commissioner Admin Menu" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
-            <span>🛡️</span>
-          </button>
-          <button type="button" onclick="manualRefresh()" id="refreshBtn" aria-label="Refresh live scores" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <div class="flex items-center shrink-0">
+          <button type="button" onclick="openMenuModal()" id="menuBtn" aria-label="Open menu and settings" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
           </button>
         </div>
       </div>
@@ -228,6 +222,20 @@
     </div>
   </div>
 
+  <!-- Hamburger Menu & Settings Modal -->
+  <div id="menuModal" role="dialog" aria-modal="true" aria-label="Menu and Settings" onclick="if (event.target === this) closeMenuModal()" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="px-5 pt-2.5 pb-3 border-b border-slate-800">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">⚙️ Menu &amp; Settings</h3>
+          <button type="button" onclick="closeMenuModal()" aria-label="Close menu" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        </div>
+      </div>
+      <div id="menuModalBody" class="px-5 pt-4 space-y-3"></div>
+    </div>
+  </div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const CACHE_KEY = 'bozo_bets_cache_v2';
@@ -327,7 +335,7 @@ function renderSkeleton() {
 }
 
 function syncBodyScrollLock() {
-  const modalIds = ['slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'navModal'];
+  const modalIds = ['slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'menuModal', 'navModal'];
   const anyOpen = modalIds.some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
@@ -344,6 +352,7 @@ function closeTopOpenModal() {
     ['playerModal', closePlayerModal],
     ['splitModal', closeSplitModal],
     ['adminModal', closeAdminMenu],
+    ['menuModal', closeMenuModal],
     ['navModal', closeSlateNavigator]
   ];
   for (const [id, fn] of order) {
@@ -576,12 +585,12 @@ function renderSweatTab() {
     <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide ${badge.cls}">${badge.label}</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${fundingLabel}</span>
           </div>
           <h2 class="font-black text-lg text-white mt-2">${escapeHtml(active.Title || 'Week ' + active.Week + ' Parlay')}</h2>
-          <p class="text-xs text-slate-400">Week ${active.Week} · ${active.Date || ''}</p>
+          <p class="text-xs text-slate-400">Week ${active.Week}${active.Date ? ' · ' + formatShortDate(active.Date) : ''}</p>
         </div>
         <div class="text-right shrink-0">
           <div class="text-xs font-mono text-indigo-300 font-bold">${lockedCount ? formatOdds(active.CombinedOdds) : '—'}</div>
@@ -1479,7 +1488,7 @@ function renderBankrollTab() {
       <div class="flex items-center justify-between py-2.5 border-b border-slate-800/70 last:border-0 text-xs">
         <div class="min-w-0 pr-3">
           <div class="font-bold text-slate-200 truncate">${escapeHtml(tx.Notes || tx.Type)}</div>
-          <div class="text-[11px] text-slate-400">${tx.Date || ''} · Pot: $${Number(tx.PotAfter || 0).toFixed(2).replace(/\.00$/, '')}</div>
+          <div class="text-[11px] text-slate-400">${formatShortDate(tx.Date)} · Pot: $${Number(tx.PotAfter || 0).toFixed(2).replace(/\.00$/, '')}</div>
         </div>
         <div class="font-mono font-bold shrink-0 ${amtCls}">${amtStr}</div>
       </div>`;
@@ -1895,18 +1904,6 @@ function urlBase64ToUint8Array(base64String) {
   const out = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
-}
-
-async function refreshPushBellState() {
-  const btn = document.getElementById('pushBtn');
-  if (!btn || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    btn.className = sub
-      ? 'h-10 w-10 bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 rounded-xl border border-emerald-500/50 flex items-center justify-center transition active:scale-95'
-      : 'h-10 w-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95';
-  } catch (_) {}
 }
 
 async function togglePushAlerts() {
@@ -2508,6 +2505,81 @@ function lockAdminMenu() {
   localStorage.removeItem(COMMISH_KEY);
   renderAdminMenuBody();
   showToast('Commish Menu locked');
+}
+
+function formatShortDate(val) {
+  if (!val) return '';
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return String(val);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+let IS_PUSH_SUBSCRIBED = false;
+
+async function refreshPushBellState() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    IS_PUSH_SUBSCRIBED = Boolean(await reg.pushManager.getSubscription());
+    const menuEl = document.getElementById('menuModal');
+    if (menuEl && !menuEl.classList.contains('hidden')) {
+      renderMenuModalBody();
+    }
+  } catch (_) {}
+}
+
+function openMenuModal() {
+  renderMenuModalBody();
+  refreshPushBellState();
+  document.getElementById('menuModal').classList.remove('hidden');
+  syncBodyScrollLock();
+}
+
+function closeMenuModal() {
+  document.getElementById('menuModal').classList.add('hidden');
+  syncBodyScrollLock();
+}
+
+function renderMenuModalBody() {
+  const pushSupported = ('serviceWorker' in navigator) && ('PushManager' in window);
+  const pushStatus = !pushSupported
+    ? 'Add to Home Screen first on iOS'
+    : (IS_PUSH_SUBSCRIBED ? 'Enabled · All-legs-locked alerts ON' : 'Off · Tap to enable alerts');
+
+  document.getElementById('menuModalBody').innerHTML = `
+    <button type="button" onclick="closeMenuModal(); manualRefresh();" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition active:scale-[0.99]">
+      <div class="flex items-center space-x-3 text-left">
+        <span class="text-xl">↻</span>
+        <div>
+          <div class="text-sm font-bold text-white">Refresh Live Scores</div>
+          <div class="text-xs text-slate-400">Sync ESPN stats, scores &amp; bankroll</div>
+        </div>
+      </div>
+      <span class="text-xs font-bold text-indigo-400">Sync →</span>
+    </button>
+
+    <button type="button" onclick="togglePushAlerts()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 transition active:scale-[0.99]">
+      <div class="flex items-center space-x-3 text-left">
+        <span class="text-xl">🔔</span>
+        <div>
+          <div class="text-sm font-bold text-white">Push Notifications</div>
+          <div class="text-xs text-slate-400">${escapeHtml(pushStatus)}</div>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${IS_PUSH_SUBSCRIBED ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${IS_PUSH_SUBSCRIBED ? 'ON' : 'OFF'}</span>
+    </button>
+
+    <button type="button" onclick="closeMenuModal(); openAdminMenu();" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-amber-500/30 transition active:scale-[0.99]">
+      <div class="flex items-center space-x-3 text-left">
+        <span class="text-xl">🛡️</span>
+        <div>
+          <div class="text-sm font-bold text-amber-300">Commissioner Admin Tools</div>
+          <div class="text-xs text-slate-400">Scan DK slip, tweak lines, mark placed, splits</div>
+        </div>
+      </div>
+      <span class="text-xs font-bold text-amber-400">Open →</span>
+    </button>
+  `;
 }
 </script>
 </body>
