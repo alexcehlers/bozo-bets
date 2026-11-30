@@ -59,10 +59,14 @@
         </div>
       </div>
     </div>
+    <div id="topLoader" class="hidden h-0.5 w-full bg-indigo-500 animate-pulse"></div>
   </header>
 
   <!-- Toast Banner -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-full bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-xl"></div>
+  <div id="toast" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
+    <span id="toastText"></span>
+    <span class="opacity-60 text-[10px] shrink-0">✕</span>
+  </div>
 
   <!-- Main Content -->
   <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
@@ -277,17 +281,29 @@ function manualRefresh() {
 
 function setSyncing(busy) {
   const dot = document.getElementById('syncDot');
-  dot.className = busy
-    ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0'
-    : 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse-fast shrink-0';
+  if (dot) {
+    dot.className = busy
+      ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0'
+      : 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse-fast shrink-0';
+  }
+  const loader = document.getElementById('topLoader');
+  if (loader) loader.classList.toggle('hidden', !busy);
 }
 
-function showToast(msg) {
+function showToast(msg, type) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
+  const txt = document.getElementById('toastText');
+  if (!el || !txt) return;
+  txt.textContent = msg;
+  const clsMap = {
+    success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+    error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+    info: 'bg-slate-800/95 border-slate-600 text-white'
+  };
+  const styleCls = clsMap[type] || clsMap.info;
+  el.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[70] max-w-md w-[90%] px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl flex items-center justify-between gap-2 cursor-pointer ${styleCls}`;
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), type === 'info' ? 2800 : 4500);
 }
 
 function setMyName(name) {
@@ -1671,6 +1687,13 @@ async function submitCashoutSplit() {
 }
 
 async function postAction(payload, onSuccess) {
+  const activeBtn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+  const prevHtml = activeBtn ? activeBtn.innerHTML : '';
+  if (activeBtn) {
+    activeBtn.disabled = true;
+    activeBtn.classList.add('opacity-60');
+    activeBtn.innerHTML = '⏳ Saving...';
+  }
   try {
     setSyncing(true);
     const res = await fetch(API_URL, {
@@ -1680,14 +1703,26 @@ async function postAction(payload, onSuccess) {
     });
     const data = await res.json();
     if (data && data.ok) {
-      if (onSuccess) onSuccess();
-      await loadDashboard();
+      if (data.dashboard && data.dashboard.ok) {
+        APP_STATE = data.dashboard;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data.dashboard));
+        renderAll();
+      } else {
+        await loadDashboard();
+      }
+      if (onSuccess) onSuccess(data);
+      if (data.message) showToast(`✅ ${data.message}`, 'success');
     } else {
-      showToast(data.message || 'Action failed');
+      showToast(`❌ ${(data && data.message) || 'Action failed'}`, 'error');
     }
   } catch (err) {
-    showToast('Network error saving changes');
+    showToast('❌ Network error saving changes', 'error');
   } finally {
+    if (activeBtn) {
+      activeBtn.disabled = false;
+      activeBtn.classList.remove('opacity-60');
+      activeBtn.innerHTML = prevHtml;
+    }
     setSyncing(false);
   }
 }
@@ -1785,11 +1820,15 @@ async function togglePushAlerts() {
 
 let SCAN_PARLAY_ID = '';
 let SCAN_PARSED = null;
+let SCAN_MODEL_USED = '';
+let SCAN_PREVIEW_URL = '';
 
 function openScanModal(parlayId) {
   SCAN_PARLAY_ID = parlayId;
   SCAN_PARSED = null;
-  renderScanUploadStep();
+  SCAN_MODEL_USED = '';
+  SCAN_PREVIEW_URL = '';
+  renderScanUploadStep('', '');
   document.getElementById('scanModal').classList.remove('hidden');
 }
 
@@ -1797,16 +1836,26 @@ function closeScanModal() {
   document.getElementById('scanModal').classList.add('hidden');
 }
 
-function renderScanUploadStep(statusMsg) {
+function renderScanUploadStep(statusMsg, errorMsg) {
   document.getElementById('scanModalBody').innerHTML = `
     <p class="text-xs text-slate-400">Upload a screenshot of your placed DraftKings bet slip. Gemini Vision will extract exact final lines (e.g. 60+ → 59.5, -6.5), stake, and boosted odds.</p>
-    <label class="block border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-950/15 rounded-2xl p-6 text-center cursor-pointer transition">
-      <input id="scanFileInput" type="file" accept="image/*" class="hidden" onchange="handleSlipFileSelect(this.files[0])">
-      <div class="text-3xl mb-1">📸</div>
-      <div class="text-sm font-black text-white">Tap to Upload DK Screenshot</div>
-      <div class="text-[11px] text-slate-400 mt-1">PNG / JPG / HEIC · Auto-compressed for fast upload</div>
-    </label>
-    ${statusMsg ? `<div class="text-xs text-center font-bold text-amber-300 animate-pulse">${escapeHtml(statusMsg)}</div>` : ''}
+    ${SCAN_PREVIEW_URL ? `<img src="${SCAN_PREVIEW_URL}" alt="DraftKings slip preview" class="w-full max-h-44 object-contain rounded-xl border border-slate-800 bg-slate-950">` : ''}
+    ${statusMsg ? `
+      <div class="bg-indigo-950/40 border border-indigo-500/40 rounded-2xl p-4 flex items-center space-x-3 text-xs font-bold text-indigo-200">
+        <span class="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin shrink-0"></span>
+        <span>${escapeHtml(statusMsg)}</span>
+      </div>` : `
+      <label class="block border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-950/15 rounded-2xl p-6 text-center cursor-pointer transition">
+        <input id="scanFileInput" type="file" accept="image/*" class="hidden" onchange="handleSlipFileSelect(this.files[0])">
+        <div class="text-3xl mb-1">📸</div>
+        <div class="text-sm font-black text-white">${errorMsg ? 'Tap to Try Another Screenshot' : 'Tap to Upload DK Screenshot'}</div>
+        <div class="text-[11px] text-slate-400 mt-1">PNG / JPG / HEIC · Auto-compressed for fast upload</div>
+      </label>`}
+    ${errorMsg ? `
+      <div class="bg-rose-950/50 border border-rose-500/50 rounded-2xl p-3.5 text-xs text-rose-200 space-y-1">
+        <div class="font-black text-rose-300">❌ Slip Scan Failed</div>
+        <div>${escapeHtml(errorMsg)}</div>
+      </div>` : ''}
   `;
 }
 
@@ -1824,7 +1873,7 @@ function compressImageToBase64(file) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        resolve(dataUrl.split(',')[1]);
+        resolve({ dataUrl: dataUrl, b64: dataUrl.split(',')[1] });
       };
       img.onerror = reject;
       img.src = reader.result;
@@ -1837,11 +1886,14 @@ function compressImageToBase64(file) {
 async function handleSlipFileSelect(file) {
   if (!file) return;
   const code = localStorage.getItem(COMMISH_KEY) || '';
-  if (!code) { showToast('Unlock Commissioner Menu first'); return; }
+  if (!code) { showToast('❌ Unlock Commissioner Menu first', 'error'); return; }
 
-  renderScanUploadStep('Reading DraftKings slip with Gemini Vision...');
+  renderScanUploadStep('Step 1/2: Compressing screenshot...', '');
   try {
-    const b64 = await compressImageToBase64(file);
+    const compressed = await compressImageToBase64(file);
+    SCAN_PREVIEW_URL = compressed.dataUrl;
+    renderScanUploadStep('Step 2/2: Reading DraftKings slip with Gemini Vision...', '');
+
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1850,20 +1902,23 @@ async function handleSlipFileSelect(file) {
         commishCode: code,
         parlayId: SCAN_PARLAY_ID,
         mimeType: 'image/jpeg',
-        imageBase64: b64
+        imageBase64: compressed.b64
       })
     });
     const data = await res.json();
     if (!data || !data.ok || !data.parsed) {
-      renderScanUploadStep('');
-      showToast((data && data.message) || 'Could not parse screenshot');
+      const errTxt = (data && data.message) || 'Could not parse screenshot.';
+      renderScanUploadStep('', errTxt);
+      showToast(`❌ ${errTxt}`, 'error');
       return;
     }
     SCAN_PARSED = data.parsed;
+    SCAN_MODEL_USED = data.modelUsed || 'Gemini';
     renderScanReviewStep();
+    showToast('✅ Screenshot parsed! Review and tap Apply.', 'success');
   } catch (err) {
-    renderScanUploadStep('');
-    showToast('Error scanning screenshot');
+    renderScanUploadStep('', 'Network error uploading screenshot.');
+    showToast('❌ Error scanning screenshot', 'error');
   }
 }
 
@@ -1871,6 +1926,7 @@ function renderScanReviewStep() {
   const p = SCAN_PARSED;
   const parlay = (APP_STATE.parlays || []).find(x => x.ParlayId === SCAN_PARLAY_ID) || {};
   const isBuilding = String(parlay.Status || '').toUpperCase() === 'BUILDING';
+  const updatedCount = (p.legs || []).filter(l => l.changed).length;
 
   const legsHtml = (p.legs || []).map((l, idx) => `
     <div class="bg-slate-950 border ${l.changed ? 'border-amber-500/50' : 'border-slate-800'} rounded-2xl p-3 space-y-1.5 text-xs">
@@ -1887,6 +1943,10 @@ function renderScanReviewStep() {
     </div>`).join('');
 
   document.getElementById('scanModalBody').innerHTML = `
+    <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 text-xs text-emerald-200 font-bold">
+      ✅ Slip read via ${escapeHtml(SCAN_MODEL_USED)} — ${(p.legs || []).length} legs matched (${updatedCount} updated)
+    </div>
+
     <div class="grid grid-cols-3 gap-2 text-xs">
       <div>
         <label class="block text-slate-400 font-semibold mb-1">Stake ($)</label>
