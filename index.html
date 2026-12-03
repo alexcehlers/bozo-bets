@@ -80,7 +80,7 @@
   </div>
 
   <!-- Toast Banner -->
-  <div id="toast" role="status" aria-live="polite" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
+  <div id="toast" role="status" aria-live="polite" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[80] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
     <span id="toastText"></span>
     <span class="opacity-60 text-[10px] shrink-0" aria-hidden="true">✕</span>
   </div>
@@ -181,7 +181,7 @@
           <label class="block text-slate-400 font-semibold mb-1">Notes</label>
           <input id="splitNotes" type="text" placeholder="Venmo payout split" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
         </div>
-        <button type="button" onclick="submitCashoutSplit()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">Record Split</button>
+        <button type="button" onclick="submitCashoutSplit(this)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">Record Split</button>
       </div>
     </div>
   </div>
@@ -278,6 +278,7 @@ let SLIP_DRAFT = null;
 // ============================================================================
 
 let LAST_SYNC_MS = 0;
+let PENDING_SAVES = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -423,6 +424,7 @@ async function loadDashboard(seasonFilter) {
     const res = await fetch(`${API_URL}?api=1&season=${encodeURIComponent(filter)}&_t=${Date.now()}`);
     const data = await res.json();
     if (data && data.ok) {
+      if (PENDING_SAVES > 0) return;
       APP_STATE = data;
       LAST_SYNC_MS = Date.now();
       localStorage.setItem(CACHE_KEY, JSON.stringify(data));
@@ -439,7 +441,7 @@ async function loadDashboard(seasonFilter) {
   } catch (err) {
     showToast('📡 Offline — showing cached data', 'info');
   } finally {
-    setSyncing(false);
+    if (PENDING_SAVES === 0) setSyncing(false);
   }
 }
 
@@ -469,7 +471,7 @@ function showToast(msg, type) {
     info: 'bg-slate-800/95 border-slate-600 text-white'
   };
   const styleCls = clsMap[type] || clsMap.info;
-  el.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[70] max-w-md w-[90%] px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl flex items-center justify-between gap-2 cursor-pointer ${styleCls}`;
+  el.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[80] max-w-md w-[90%] px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl flex items-center justify-between gap-2 cursor-pointer ${styleCls}`;
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.add('hidden'), type === 'info' ? 2800 : 4500);
 }
@@ -656,18 +658,20 @@ function isLegLocked(leg) {
 function renderFriendSlotCard(leg, parlay, isBuilding) {
   const isMe = leg.Picker === MY_NAME;
   const locked = isLegLocked(leg);
+  const pendingSync = Boolean(leg && leg._pendingSync);
 
   if (!locked) {
     return `
-      <div class="border ${isMe ? 'border-indigo-500/60 bg-indigo-950/20' : 'border-dashed border-slate-700 bg-slate-900/60'} rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="border ${pendingSync ? 'border-amber-500/50 bg-amber-950/15' : (isMe ? 'border-indigo-500/60 bg-indigo-950/20' : 'border-dashed border-slate-700 bg-slate-900/60')} rounded-2xl p-4 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="flex items-center space-x-2">
             <span class="px-2 py-0.5 rounded-md ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'} text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
             ${isMe ? '<span class="text-[10px] font-bold text-indigo-300">YOU</span>' : ''}
+            ${pendingSync ? '<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black"><span class="w-2.5 h-2.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span><span>SAVING</span></span>' : ''}
           </div>
-          <div class="text-xs text-slate-400 mt-1.5">${leg.Selection ? `Draft: ${escapeHtml(leg.Selection)}` : 'No leg locked in yet'}</div>
+          <div class="text-xs text-slate-400 mt-1.5">${pendingSync ? 'Clearing pick...' : (leg.Selection ? `Draft: ${escapeHtml(leg.Selection)}` : 'No leg locked in yet')}</div>
         </div>
-        <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shrink-0 shadow transition active:scale-95">
+        <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shrink-0 shadow transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
           🎯 Pick My Leg
         </button>
       </div>`;
@@ -675,19 +679,24 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
 
   const st = String(leg.Status || 'PENDING').toUpperCase();
   const sw = leg._sweat || { progressPct: st === 'HIT' ? 100 : 0, sweatLabel: isBuilding ? 'Locked In' : st };
-  const borderCls = st === 'HIT' ? 'border-emerald-500/40 bg-emerald-950/10'
-    : (st === 'MISS' ? 'border-rose-500/40 bg-rose-950/10'
-      : (st === 'LIVE' ? 'border-amber-500/40 bg-slate-900' : (isMe ? 'border-indigo-500/40 bg-slate-900' : 'border-slate-800 bg-slate-900')));
-  const badgeCls = isBuilding ? 'bg-emerald-500/20 text-emerald-300'
-    : (st === 'HIT' ? 'bg-emerald-500/20 text-emerald-300'
-      : (st === 'MISS' ? 'bg-rose-500/20 text-rose-300'
-        : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400')));
+  const borderCls = pendingSync ? 'border-amber-500/50 bg-slate-900'
+    : (st === 'HIT' ? 'border-emerald-500/40 bg-emerald-950/10'
+      : (st === 'MISS' ? 'border-rose-500/40 bg-rose-950/10'
+        : (st === 'LIVE' ? 'border-amber-500/40 bg-slate-900' : (isMe ? 'border-indigo-500/40 bg-slate-900' : 'border-slate-800 bg-slate-900'))));
+  const badgeCls = pendingSync ? 'bg-amber-500/20 text-amber-300'
+    : (isBuilding ? 'bg-emerald-500/20 text-emerald-300'
+      : (st === 'HIT' ? 'bg-emerald-500/20 text-emerald-300'
+        : (st === 'MISS' ? 'bg-rose-500/20 text-rose-300'
+          : (st === 'LIVE' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'))));
+  const badgeHtml = pendingSync
+    ? '<span class="inline-flex items-center space-x-1"><span class="w-2.5 h-2.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span><span>SAVING</span></span>'
+    : (isBuilding ? '🔒 LOCKED' : st);
   const barCls = st === 'HIT' ? 'bg-emerald-500' : (st === 'MISS' ? 'bg-rose-500' : 'bg-indigo-500');
 
   const controls = isBuilding
-    ? `<div class="flex items-center space-x-2">
-         <button type="button" onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold">✏️ Change</button>
-         <button type="button" onclick="clearPick('${leg.LegId}', '${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🗑️ Clear Pick</button>
+    ? `<div class="flex items-center space-x-2 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold">✏️ Change</button>
+         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="clearPick('${leg.LegId}', '${escapeHtml(leg.Picker)}', this)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🗑️ Clear Pick</button>
        </div>`
     : `<div class="flex items-center space-x-2">
          <span class="font-mono text-slate-400">${escapeHtml(leg.LiveValue || '')}</span>
@@ -705,7 +714,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
           <div class="font-bold text-sm text-white mt-1.5">${escapeHtml(leg.Selection)}</div>
         </div>
         <div class="text-right shrink-0 space-y-1">
-          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${isBuilding ? '🔒 LOCKED' : st}</span>
+          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${badgeCls}">${badgeHtml}</span>
           <div class="text-xs font-mono font-bold text-slate-300">${formatOdds(leg.Odds)}</div>
         </div>
       </div>
@@ -716,7 +725,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
         </div>` : ''}
 
       <div class="flex items-center justify-between text-[11px]">
-        <span class="text-slate-300 font-medium">${escapeHtml(sw.sweatLabel || '')}${!isBuilding && (st === 'LIVE' || st === 'PENDING') && sw.liveProbPct !== undefined ? ` <span class="text-indigo-300 font-mono font-bold">· ${sw.liveProbPct}%</span>` : ''}</span>
+        <span class="text-slate-300 font-medium">${pendingSync ? 'Syncing with Google Sheet...' : escapeHtml(sw.sweatLabel || '')}${!isBuilding && (st === 'LIVE' || st === 'PENDING') && sw.liveProbPct !== undefined ? ` <span class="text-indigo-300 font-mono font-bold">· ${sw.liveProbPct}%</span>` : ''}</span>
         ${controls}
       </div>
     </div>`;
@@ -1427,42 +1436,171 @@ function renderSlipBody() {
 
 function askLockConfirm() {
   const d = SLIP_DRAFT;
-  document.getElementById('slipLockWrap').innerHTML = `
+  const wrap = document.getElementById('slipLockWrap');
+  wrap.innerHTML = `
     <div class="bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3.5 space-y-2.5">
       <div class="text-xs text-amber-200 font-bold text-center">
         Lock in <span class="text-white">${escapeHtml(d.Selection)} (${formatOdds(d.Odds)})</span> for ${escapeHtml(d.Picker)}?
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="renderSlipBody()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Cancel</button>
-        <button type="button" onclick="confirmLockLeg()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Confirm Lock In</button>
+        <button type="button" onclick="confirmLockLeg(this)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Confirm Lock In</button>
       </div>
     </div>`;
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-async function confirmLockLeg() {
+function applyOptimisticLegUpdate(picker, legData, isLock, targetWeek) {
+  if (!APP_STATE) return;
+  const meta = APP_STATE.meta || {};
+  const players = meta.players || ['Alex', 'Mike', 'Fanton', 'Jordy'];
+  const br = APP_STATE.bankroll || {};
+  const week = Number(targetWeek || meta.currentWeek || 1);
+  let active = APP_STATE.activeParlay;
+
+  if (!active || String(active.Status || '').toUpperCase() !== 'BUILDING') {
+    const tempId = `P-TEMP-${Date.now()}`;
+    const stake = Number(br.nextSuggestedStake || meta.standardStake || 40);
+    active = {
+      ParlayId: tempId,
+      Season: meta.seasonYear || 2026,
+      Week: week,
+      Date: new Date().toISOString().slice(0, 10),
+      Title: `Week ${week} Bozo Parlay`,
+      Stake: stake,
+      CombinedOdds: 100,
+      ProjectedPayout: stake,
+      ActualPayout: 0,
+      Status: 'BUILDING',
+      legs: players.map((pl, idx) => ({
+        LegId: `${tempId}-L${idx + 1}`,
+        ParlayId: tempId,
+        Season: meta.seasonYear || 2026,
+        Week: week,
+        Picker: pl,
+        Selection: '',
+        Odds: -110,
+        Status: 'PENDING',
+        Locked: 'FALSE'
+      }))
+    };
+    APP_STATE.activeParlay = active;
+    APP_STATE.parlays = [active].concat(APP_STATE.parlays || []);
+  }
+
+  const legs = active.legs || [];
+  let target = legs.find(l => String(l.Picker).toLowerCase() === String(picker || '').toLowerCase());
+  if (!target) {
+    target = { LegId: `${active.ParlayId}-L${legs.length + 1}`, ParlayId: active.ParlayId, Picker: picker, Status: 'PENDING' };
+    legs.push(target);
+    active.legs = legs;
+  }
+
+  if (isLock && legData) {
+    Object.assign(target, {
+      EventId: String(legData.EventId || ''),
+      Matchup: legData.Matchup || '',
+      MarketType: legData.MarketType || 'CUSTOM',
+      Selection: legData.Selection || '',
+      TeamAbbr: legData.TeamAbbr || '',
+      PlayerName: legData.PlayerName || '',
+      StatKey: legData.StatKey || '',
+      Direction: legData.Direction || '',
+      Line: legData.Line !== undefined ? legData.Line : '',
+      Odds: Number(legData.Odds || -110),
+      Status: 'PENDING',
+      Locked: 'TRUE',
+      _pendingSync: true
+    });
+  } else {
+    Object.assign(target, {
+      EventId: '',
+      Matchup: '',
+      MarketType: 'CUSTOM',
+      Selection: '',
+      TeamAbbr: '',
+      PlayerName: '',
+      StatKey: '',
+      Direction: '',
+      Line: '',
+      Odds: -110,
+      Status: 'PENDING',
+      Locked: 'FALSE',
+      _pendingSync: true
+    });
+  }
+
+  const lockedLegs = legs.filter(l => isLegLocked(l));
+  if (lockedLegs.length) {
+    let dec = 1;
+    lockedLegs.forEach(l => {
+      const o = Number(l.Odds || -110);
+      dec *= o > 0 ? (1 + o / 100) : (1 + 100 / Math.abs(o));
+    });
+    active.CombinedOdds = dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
+    active.ProjectedPayout = Math.round(Number(active.Stake || 40) * dec * 100) / 100;
+  } else {
+    active.CombinedOdds = 100;
+    active.ProjectedPayout = Number(active.Stake || 40);
+  }
+
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(APP_STATE)); } catch (_) {}
+  renderSweatTab();
+}
+
+async function confirmLockLeg(btn) {
+  if (PENDING_SAVES > 0) return;
   const active = APP_STATE && APP_STATE.activeParlay;
-  const buildingId = (active && String(active.Status).toUpperCase() === 'BUILDING') ? active.ParlayId : '';
+  const buildingId = (active && String(active.Status).toUpperCase() === 'BUILDING' && !String(active.ParlayId || '').startsWith('P-TEMP-'))
+    ? active.ParlayId
+    : '';
+  const prevState = APP_STATE ? JSON.parse(JSON.stringify(APP_STATE)) : null;
+  const draftCopy = { ...SLIP_DRAFT };
+
+  applyOptimisticLegUpdate(draftCopy.Picker, draftCopy, true, NAV_WEEK);
+  closeSlipModal();
+  closeSlateNavigator();
+  showToast(`⏳ Saving ${draftCopy.Picker}'s pick...`, 'info');
 
   await postAction({
     action: 'lock_leg',
     parlayId: buildingId,
     week: NAV_WEEK,
-    leg: SLIP_DRAFT
-  }, () => {
-    closeSlipModal();
-    closeSlateNavigator();
-    showToast(`${SLIP_DRAFT.Picker}'s leg locked in!`);
+    leg: draftCopy
+  }, null, {
+    optimistic: true,
+    savingLabel: 'Locking in...',
+    onError: () => {
+      if (prevState) {
+        APP_STATE = prevState;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(prevState)); } catch (_) {}
+        renderAll();
+      }
+    }
   });
 }
 
-async function clearPick(legId, pickerName) {
+async function clearPick(legId, pickerName, btn) {
   if (!confirm(`Clear ${pickerName || 'this'}'s pick?`)) return;
-  await postAction({ action: 'unlock_leg', legId: legId, clear: true }, () => showToast('Pick cleared!'));
+  const prevState = APP_STATE ? JSON.parse(JSON.stringify(APP_STATE)) : null;
+  applyOptimisticLegUpdate(pickerName, null, false, (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1);
+  showToast(`⏳ Clearing ${pickerName || 'this'}'s pick...`, 'info');
+
+  await postAction({ action: 'unlock_leg', legId: legId, clear: true }, null, {
+    optimistic: true,
+    onError: () => {
+      if (prevState) {
+        APP_STATE = prevState;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(prevState)); } catch (_) {}
+        renderAll();
+      }
+    }
+  });
 }
 
-async function startWeeklyParlay() {
+async function startWeeklyParlay(btn) {
   const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
-  await postAction({ action: 'start_weekly_parlay', commishCode: localStorage.getItem(COMMISH_KEY) || '', week: week }, () => showToast(`Week ${week} board ready!`));
+  await postAction({ action: 'start_weekly_parlay', commishCode: localStorage.getItem(COMMISH_KEY) || '', week: week }, () => showToast(`Week ${week} board ready!`), { btn: btn, savingLabel: 'Creating Board...' });
 }
 
 function openConfirmDkModal(parlayId) {
@@ -1481,12 +1619,12 @@ function openConfirmDkModal(parlayId) {
         <input id="dkOdds" type="number" value="${p.CombinedOdds}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-indigo-300 font-mono">
       </div>
     </div>
-    <button type="button" onclick="submitConfirmDk('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
+    <button type="button" onclick="submitConfirmDk('${p.ParlayId}', this)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
   `;
   document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
 
-async function submitConfirmDk(parlayId) {
+async function submitConfirmDk(parlayId, btn) {
   await postAction({
     action: 'confirm_dk_placed',
     commishCode: localStorage.getItem(COMMISH_KEY) || '',
@@ -1496,7 +1634,7 @@ async function submitConfirmDk(parlayId) {
   }, () => {
     closeTicketModal();
     showToast('Parlay is LIVE!');
-  });
+  }, { btn: btn, savingLabel: 'Starting Live Sweat...' });
 }
 
 // ============================================================================
@@ -1747,7 +1885,7 @@ function openTicketModal(parlayId) {
         <input id="editPayout" type="number" step="0.01" value="${p.ActualPayout || ''}" placeholder="${p.ProjectedPayout}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono">
       </div>
     </div>
-    <button type="button" onclick="submitTicketUpdate('${p.ParlayId}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
+    <button type="button" onclick="submitTicketUpdate('${p.ParlayId}', this)" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
   `;
   document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
@@ -1756,7 +1894,7 @@ function closeTicketModal() {
   document.getElementById('ticketModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
-async function submitTicketUpdate(parlayId) {
+async function submitTicketUpdate(parlayId, btn) {
   await postAction({
     action: 'update_parlay_ticket',
     commishCode: localStorage.getItem(COMMISH_KEY) || '',
@@ -1768,7 +1906,7 @@ async function submitTicketUpdate(parlayId) {
   }, () => {
     closeTicketModal();
     showToast('Ticket updated!');
-  });
+  }, { btn: btn, savingLabel: 'Saving Ticket...' });
 }
 
 let ADMIN_EDIT_DRAFT = null;
@@ -1820,7 +1958,7 @@ function renderAdminEditLegModal() {
       <label class="block text-slate-400 font-semibold mb-1">Exact Leg Odds</label>
       <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
     </div>
-    <button type="button" onclick="submitAdminEditLeg()" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
+    <button type="button" onclick="submitAdminEditLeg(this)" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
   `;
 }
 
@@ -1845,7 +1983,7 @@ function setAdminDirection(dir) {
   renderAdminEditLegModal();
 }
 
-async function submitAdminEditLeg() {
+async function submitAdminEditLeg(btn) {
   const code = localStorage.getItem(COMMISH_KEY) || '';
   if (!code) { showToast('Unlock Commissioner Menu first'); return; }
 
@@ -1862,7 +2000,7 @@ async function submitAdminEditLeg() {
   }, () => {
     closeTicketModal();
     showToast('Exact line updated!');
-  });
+  }, { btn: btn, savingLabel: 'Saving Line...' });
 }
 
 function openSplitModal() {
@@ -1873,7 +2011,7 @@ function closeSplitModal() {
   document.getElementById('splitModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
-async function submitCashoutSplit() {
+async function submitCashoutSplit(btn) {
   await postAction({
     action: 'record_cashout_split',
     commishCode: localStorage.getItem(COMMISH_KEY) || '',
@@ -1882,17 +2020,23 @@ async function submitCashoutSplit() {
   }, () => {
     closeSplitModal();
     showToast('Cashout split recorded!');
-  });
+  }, { btn: btn, savingLabel: 'Recording Split...' });
 }
 
-async function postAction(payload, onSuccess) {
-  const activeBtn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+async function postAction(payload, onSuccess, opts) {
+  opts = opts || {};
+  const activeBtn = opts.btn || null;
+  if (activeBtn && activeBtn.disabled) return;
   const prevHtml = activeBtn ? activeBtn.innerHTML : '';
   if (activeBtn) {
     activeBtn.disabled = true;
-    activeBtn.classList.add('opacity-60');
-    activeBtn.innerHTML = '⏳ Saving...';
+    activeBtn.classList.add('opacity-70', 'pointer-events-none');
+    activeBtn.innerHTML = `<span class="inline-flex items-center justify-center space-x-2"><span class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span><span>${escapeHtml(opts.savingLabel || 'Saving...')}</span></span>`;
   }
+  if (!opts.optimistic) {
+    showToast(`⏳ ${opts.savingLabel || 'Saving changes...'}`, 'info');
+  }
+  PENDING_SAVES++;
   try {
     setSyncing(true);
     const res = await fetch(API_URL, {
@@ -1903,8 +2047,20 @@ async function postAction(payload, onSuccess) {
     const data = await res.json();
     if (data && data.ok) {
       if (data.dashboard && data.dashboard.ok) {
-        APP_STATE = data.dashboard;
-        localStorage.setItem(CACHE_KEY, JSON.stringify(data.dashboard));
+        const prev = APP_STATE;
+        const next = data.dashboard;
+        if (prev) {
+          if (!next.nflSchedule && prev.nflSchedule) next.nflSchedule = prev.nflSchedule;
+          if (next.meta && prev.meta) {
+            if (!next.meta.currentWeek && prev.meta.currentWeek) next.meta.currentWeek = prev.meta.currentWeek;
+            if (!next.meta.seasonType && prev.meta.seasonType) next.meta.seasonType = prev.meta.seasonType;
+            if (next.meta.oddsCreditsRemaining === undefined && prev.meta.oddsCreditsRemaining !== undefined) next.meta.oddsCreditsRemaining = prev.meta.oddsCreditsRemaining;
+            if (next.meta.hasOddsApiKey === undefined && prev.meta.hasOddsApiKey !== undefined) next.meta.hasOddsApiKey = prev.meta.hasOddsApiKey;
+          }
+        }
+        APP_STATE = next;
+        LAST_SYNC_MS = Date.now();
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(next)); } catch (_) {}
         renderAll();
       } else {
         await loadDashboard();
@@ -1912,17 +2068,21 @@ async function postAction(payload, onSuccess) {
       if (onSuccess) onSuccess(data);
       if (data.message) showToast(`✅ ${data.message}`, 'success');
     } else {
-      showToast(`❌ ${(data && data.message) || 'Action failed'}`, 'error');
+      const errMsg = (data && data.message) || 'Action failed';
+      if (opts.onError) opts.onError(errMsg);
+      showToast(`❌ ${errMsg}`, 'error');
     }
   } catch (err) {
+    if (opts.onError) opts.onError('Network error saving changes');
     showToast('❌ Network error saving changes', 'error');
   } finally {
+    PENDING_SAVES = Math.max(0, PENDING_SAVES - 1);
     if (activeBtn) {
       activeBtn.disabled = false;
-      activeBtn.classList.remove('opacity-60');
+      activeBtn.classList.remove('opacity-70', 'pointer-events-none');
       activeBtn.innerHTML = prevHtml;
     }
-    setSyncing(false);
+    if (PENDING_SAVES === 0) setSyncing(false);
   }
 }
 
@@ -2159,12 +2319,12 @@ function renderScanReviewStep() {
 
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="renderScanUploadStep()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Re-Scan</button>
-      <button type="button" onclick="applyScannedSlip()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Apply Exact DK Slip</button>
+      <button type="button" onclick="applyScannedSlip(this)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Apply Exact DK Slip</button>
     </div>
   `;
 }
 
-async function applyScannedSlip() {
+async function applyScannedSlip(btn) {
   const code = localStorage.getItem(COMMISH_KEY) || '';
   const markPlacedEl = document.getElementById('scanMarkPlaced');
   await postAction({
@@ -2179,7 +2339,7 @@ async function applyScannedSlip() {
   }, () => {
     closeScanModal();
     showToast('DraftKings slip synced!');
-  });
+  }, { btn: btn, savingLabel: 'Applying DK Slip...' });
 }
 
 // ============================================================================
@@ -2448,7 +2608,7 @@ function renderAdminMenuBody() {
       <div class="space-y-3 text-xs">
         <p class="text-slate-400">Enter your personal Commissioner Code to access slip scanning, line tweaks, bet placement, and bankroll splits.</p>
         <input id="commishUnlockInput" type="password" placeholder="Commissioner Code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
-        <button type="button" onclick="unlockAdminMenu()" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">🔓 Unlock Commish Tools</button>
+        <button type="button" onclick="unlockAdminMenu(this)" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">🔓 Unlock Commish Tools</button>
       </div>`;
     return;
   }
@@ -2494,7 +2654,7 @@ function renderAdminMenuBody() {
           <div class="font-black text-white">Edit Active Bet</div>
           <div class="text-[10px] text-slate-300">Stake, Odds, Cashout</div>
         </button>`) : ''}
-      <button type="button" onclick="closeAdminMenu(); startWeeklyParlay();" class="p-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left space-y-1">
+      <button type="button" onclick="closeAdminMenu(); startWeeklyParlay(this);" class="p-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left space-y-1">
         <div class="text-lg">➕</div>
         <div class="font-black text-white">New Parlay Board</div>
         <div class="text-[10px] text-slate-400">Start next week's picks</div>
@@ -2522,9 +2682,16 @@ function renderAdminMenuBody() {
   `;
 }
 
-async function unlockAdminMenu() {
+async function unlockAdminMenu(btn) {
   const code = document.getElementById('commishUnlockInput').value.trim();
   if (!code) return;
+  const prevHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.classList.add('opacity-70', 'pointer-events-none');
+    btn.innerHTML = '<span class="inline-flex items-center justify-center space-x-2"><span class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span><span>Verifying...</span></span>';
+  }
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -2535,12 +2702,18 @@ async function unlockAdminMenu() {
     if (data && data.ok) {
       localStorage.setItem(COMMISH_KEY, code);
       renderAdminMenuBody();
-      showToast('Commish Menu unlocked!');
+      showToast('✅ Commish Menu unlocked!', 'success');
     } else {
-      showToast((data && data.message) || 'Invalid code');
+      showToast(`❌ ${(data && data.message) || 'Invalid code'}`, 'error');
     }
   } catch (e) {
-    showToast('Network error verifying code');
+    showToast('❌ Network error verifying code', 'error');
+  } finally {
+    if (btn && btn.isConnected) {
+      btn.disabled = false;
+      btn.classList.remove('opacity-70', 'pointer-events-none');
+      btn.innerHTML = prevHtml;
+    }
   }
 }
 

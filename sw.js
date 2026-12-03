@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bozo-bets-v6';
+const CACHE_NAME = 'bozo-bets-v7';
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const ASSETS = [
   './',
