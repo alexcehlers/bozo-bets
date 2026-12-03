@@ -263,6 +263,7 @@ let MY_NAME = localStorage.getItem(MY_NAME_KEY) || 'Alex';
 // Navigator state
 let NAV_PICKER = 'Alex';
 let NAV_WEEK = 1;
+let NAV_MANUAL_WEEK = false;
 let NAV_SLATE_FILTER = 'ALL';
 let NAV_GAMES = [];
 let NAV_SELECTED_GAME = null;
@@ -296,6 +297,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (Date.now() - LAST_SYNC_MS > 60000)) {
+      loadDashboard();
+    }
+  });
+
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted || (Date.now() - LAST_SYNC_MS > 60000)) {
       loadDashboard();
     }
   });
@@ -420,6 +427,12 @@ async function loadDashboard(seasonFilter) {
       LAST_SYNC_MS = Date.now();
       localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       renderAll();
+      const navModalEl = document.getElementById('navModal');
+      if (navModalEl && !navModalEl.classList.contains('hidden') && !NAV_MANUAL_WEEK && data.nflSchedule) {
+        NAV_WEEK = data.nflSchedule.week || NAV_WEEK;
+        NAV_GAMES = data.nflSchedule.games || [];
+        if (!NAV_SELECTED_GAME) renderNavigator();
+      }
     } else {
       showToast('❌ Failed to load dashboard', 'error');
     }
@@ -522,6 +535,11 @@ function renderSweatTab() {
   // If no parlay yet, show 4 ready-to-pick friend slots!
   if (!active) {
     const emptySlots = players.map(p => renderFriendSlotCard({ Picker: p, Locked: 'FALSE', Selection: '' }, null, true)).join('');
+    const historyHtml = parlays.length ? `
+      <div class="space-y-2.5 pt-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Recent Parlays</h3>
+        ${parlays.map(p => renderHistoryCard(p)).join('')}
+      </div>` : '';
     container.innerHTML = `
       ${whoAmIHtml}
       <div class="bg-gradient-to-br from-slate-900 to-indigo-950/50 border border-slate-800 rounded-3xl p-5 space-y-3 shadow-xl">
@@ -537,7 +555,8 @@ function renderSweatTab() {
           </div>
         </div>
       </div>
-      <div class="space-y-2.5">${emptySlots}</div>`;
+      <div class="space-y-2.5">${emptySlots}</div>
+      ${historyHtml}`;
     return;
   }
 
@@ -753,6 +772,7 @@ function getSweatBadge(sweatState, status) {
 async function openSlateNavigator(pickerName) {
   NAV_PICKER = pickerName || MY_NAME || 'Alex';
   NAV_WEEK = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 1;
+  NAV_MANUAL_WEEK = false;
   NAV_SELECTED_GAME = null;
   NAV_GAME_TAB = 'LINES';
   NAV_SEARCH = '';
@@ -763,13 +783,22 @@ async function openSlateNavigator(pickerName) {
   document.getElementById('navModal').classList.remove('hidden'); syncBodyScrollLock();
   renderNavigator();
 
-  // Fetch cached/bulk DK slate (3 credits max every 6h)
+  // Fetch cached/bulk DK slate for the live current NFL week (3 credits max every 6h)
   try {
-    const res = await fetch(`${API_URL}?api=1&action=slate&week=${encodeURIComponent(NAV_WEEK)}`);
+    const res = await fetch(`${API_URL}?api=1&action=slate&_t=${Date.now()}`);
     const data = await res.json();
     if (data && data.ok && data.schedule) {
+      NAV_WEEK = data.schedule.week || NAV_WEEK;
       NAV_GAMES = data.schedule.games || [];
-      if (APP_STATE) APP_STATE.nflSchedule = data.schedule;
+      if (APP_STATE) {
+        APP_STATE.nflSchedule = data.schedule;
+        if (APP_STATE.meta && data.schedule.week) {
+          APP_STATE.meta.currentWeek = data.schedule.week;
+          const subEl = document.getElementById('subHeader');
+          if (subEl) subEl.textContent = `Wk ${NAV_WEEK}`;
+        }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(APP_STATE)); } catch (_) {}
+      }
       updateNavQuotaPill(data.creditsRemaining, data.fromCache);
       if (!NAV_SELECTED_GAME) renderNavigator();
     }
@@ -847,8 +876,10 @@ function filterGameBySlate(g, filter) {
 
 async function changeNavWeek(week) {
   NAV_WEEK = Number(week);
+  NAV_MANUAL_WEEK = true;
+  const season = (APP_STATE && APP_STATE.meta && APP_STATE.meta.seasonYear) || 2026;
   try {
-    const res = await fetch(`${API_URL}?api=1&action=schedule&week=${encodeURIComponent(NAV_WEEK)}`);
+    const res = await fetch(`${API_URL}?api=1&action=schedule&season=${encodeURIComponent(season)}&week=${encodeURIComponent(NAV_WEEK)}`);
     const data = await res.json();
     if (data && data.ok && data.schedule) {
       NAV_GAMES = data.schedule.games || [];
