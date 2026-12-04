@@ -631,10 +631,10 @@ function renderSweatTab() {
         <div class="bg-slate-950/75 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div>
             <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">💵 Est. DK Cashout</div>
-            <div class="text-xs text-slate-400 font-mono mt-0.5">$${active.cashout.min} – $${active.cashout.max} · ${active.cashout.liveWinProbPct}% Live Odds</div>
+            <div class="text-xs text-slate-400 font-mono mt-0.5">$${formatCashoutVal(active.cashout.min)} – $${formatCashoutVal(active.cashout.max)} · ${active.cashout.liveWinProbPct}% Live Odds</div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-lg font-black text-emerald-400 font-mono">~$${active.cashout.mid}</div>
+            <div class="text-lg font-black text-emerald-400 font-mono">~$${formatCashoutVal(active.cashout.mid)}</div>
             <div class="text-[10px] font-bold text-slate-400">${escapeHtml(active.cashout.confidence)}</div>
           </div>
         </div>` : ''}
@@ -2094,6 +2094,11 @@ function formatOdds(o) {
   const n = Number(o);
   if (isNaN(n)) return '-110';
   return n > 0 ? `+${n}` : `${n}`;
+}
+
+function formatCashoutVal(v) {
+  const n = Number(v || 0);
+  return n >= 100 ? String(Math.round(n)) : n.toFixed(2);
 }
 
 function escapeHtml(str) {
