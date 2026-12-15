@@ -19,8 +19,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html { color-scheme: dark; background-color: #0f172a; margin: 0; padding: 0; overscroll-behavior-y: contain; }
-    body { background-color: #020617; margin: 0; padding: 0; overscroll-behavior-y: contain; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html { color-scheme: dark; background-color: #0f172a; margin: 0; padding: 0; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+    body { background-color: #020617; margin: 0; padding: 0; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     @media (max-width: 640px) {
@@ -39,10 +39,10 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen pb-28 font-sans antialiased selection:bg-indigo-500">
+<body class="bg-slate-950 text-slate-100 h-full flex flex-col overflow-hidden font-sans antialiased selection:bg-indigo-500">
 
   <!-- Sticky Header -->
-  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-md app-header">
+  <header class="shrink-0 z-40 bg-slate-900 border-b border-slate-800 shadow-md app-header">
     <div class="max-w-xl mx-auto px-4 pt-2 pb-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center space-x-2.5 min-w-0">
@@ -71,21 +71,32 @@
     <div id="topLoader" class="hidden h-0.5 w-full bg-indigo-500 animate-pulse"></div>
   </header>
 
-  <!-- Offline Status Banner -->
-  <div id="offlineBanner" class="hidden max-w-xl mx-auto px-4 pt-3">
-    <div class="bg-amber-950/60 border border-amber-500/40 rounded-2xl px-3.5 py-2 text-xs font-semibold text-amber-200 flex items-center justify-between">
-      <span>📡 You're offline — showing last synced data</span>
-      <button type="button" onclick="manualRefresh()" class="underline font-bold">Retry</button>
+  <!-- Scrollable App Content -->
+  <div id="appScroll" class="flex-1 min-h-0 overflow-y-auto overscroll-y-contain" style="-webkit-overflow-scrolling: touch;">
+    <!-- Offline Status Banner -->
+    <div id="offlineBanner" class="hidden max-w-xl mx-auto px-4 pt-3">
+      <div class="bg-amber-950/60 border border-amber-500/40 rounded-2xl px-3.5 py-2 text-xs font-semibold text-amber-200 flex items-center justify-between">
+        <span>📡 You're offline — showing last synced data</span>
+        <button type="button" onclick="manualRefresh()" class="underline font-bold">Retry</button>
+      </div>
     </div>
-  </div>
 
-  <!-- Pull-to-Refresh Indicator -->
-  <div id="pullToRefreshBanner" class="max-w-xl mx-auto overflow-hidden h-0 opacity-0 flex items-center justify-center">
-    <div class="px-4 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 flex items-center space-x-2 shadow-md">
-      <span id="pullToRefreshSpinner" class="hidden w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
-      <span id="pullToRefreshIcon" class="inline-block transition-transform duration-150">↓</span>
-      <span id="pullToRefreshText">Pull to refresh</span>
+    <!-- Pull-to-Refresh Indicator -->
+    <div id="pullToRefreshBanner" class="max-w-xl mx-auto overflow-hidden h-0 opacity-0 flex items-center justify-center">
+      <div class="px-4 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 flex items-center space-x-2 shadow-md">
+        <span id="pullToRefreshSpinner" class="hidden w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
+        <span id="pullToRefreshIcon" class="inline-block transition-transform duration-150">↓</span>
+        <span id="pullToRefreshText">Pull to refresh</span>
+      </div>
     </div>
+
+    <!-- Main Content -->
+    <main class="max-w-xl mx-auto px-4 pt-4 pb-8 space-y-5">
+      <section id="tab-sweat" role="tabpanel" aria-labelledby="nav-sweat" class="space-y-4"></section>
+      <section id="tab-lines" role="tabpanel" aria-labelledby="nav-lines" class="hidden space-y-4"></section>
+      <section id="tab-bankroll" role="tabpanel" aria-labelledby="nav-bankroll" class="hidden space-y-4"></section>
+      <section id="tab-bozo" role="tabpanel" aria-labelledby="nav-bozo" class="hidden space-y-4"></section>
+    </main>
   </div>
 
   <!-- Toast Banner -->
@@ -94,16 +105,8 @@
     <span class="opacity-60 text-[10px] shrink-0" aria-hidden="true">✕</span>
   </div>
 
-  <!-- Main Content -->
-  <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
-    <section id="tab-sweat" role="tabpanel" aria-labelledby="nav-sweat" class="space-y-4"></section>
-    <section id="tab-lines" role="tabpanel" aria-labelledby="nav-lines" class="hidden space-y-4"></section>
-    <section id="tab-bankroll" role="tabpanel" aria-labelledby="nav-bankroll" class="hidden space-y-4"></section>
-    <section id="tab-bozo" role="tabpanel" aria-labelledby="nav-bozo" class="hidden space-y-4"></section>
-  </main>
-
   <!-- Bottom Tab Bar -->
-  <nav role="tablist" aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
+  <nav role="tablist" aria-label="Primary Navigation" class="shrink-0 z-40 bg-slate-900 border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
     <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
       <button type="button" role="tab" aria-selected="true" onclick="switchTab('sweat')" id="nav-sweat" class="flex flex-col items-center justify-center space-y-0.5 text-indigo-400 font-bold">
         <span class="text-lg" aria-hidden="true">🔥</span>
@@ -301,6 +304,8 @@ let NAV_SLATE_SYNC_MS = 0;
 let NAV_SELECTED_GAME = null;
 let NAV_GAME_TAB = 'LINES'; // LINES | ATTD | PROPS | CUSTOM
 let NAV_PROP_CAT = 'passing'; // passing | rushing | receiving
+let NAV_ALT_TAB = 'SPREAD'; // SPREAD | TOTAL
+let NAV_ALT_SHOW_ALL = false;
 let NAV_SEARCH = '';
 let PROP_CACHE = {}; // { `${dkEventId}_${cat}`: response }
 let PROP_LOADING = {};
@@ -322,14 +327,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   window.addEventListener('online', () => {
-    document.getElementById('offlineBanner').classList.add('hidden'); syncBodyScrollLock();
+    document.getElementById('offlineBanner').classList.add('hidden');
     loadDashboard();
   });
   window.addEventListener('offline', () => {
-    document.getElementById('offlineBanner').classList.remove('hidden'); syncBodyScrollLock();
+    document.getElementById('offlineBanner').classList.remove('hidden');
   });
   if (!navigator.onLine) {
-    document.getElementById('offlineBanner').classList.remove('hidden'); syncBodyScrollLock();
+    document.getElementById('offlineBanner').classList.remove('hidden');
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -391,13 +396,19 @@ function renderSkeleton() {
   `;
 }
 
+function scrollAppToTop(smooth) {
+  const sc = document.getElementById('appScroll');
+  if (sc) sc.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+}
+
 function syncBodyScrollLock() {
   const modalIds = ['guideModal', 'slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'menuModal'];
   const anyOpen = modalIds.some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
-  document.body.style.overflow = anyOpen ? 'hidden' : '';
+  const sc = document.getElementById('appScroll');
+  if (sc) sc.classList.toggle('overflow-hidden', anyOpen);
 }
 
 function closeTopOpenModal() {
@@ -424,13 +435,16 @@ function closeTopOpenModal() {
 function initPullToRefresh() {
   let startY = 0;
   let pulling = false;
+  const sc = document.getElementById('appScroll');
   const banner = document.getElementById('pullToRefreshBanner');
   const icon = document.getElementById('pullToRefreshIcon');
   const txt = document.getElementById('pullToRefreshText');
   const spin = document.getElementById('pullToRefreshSpinner');
 
   document.addEventListener('touchstart', (e) => {
-    if (window.scrollY <= 0 && !document.body.style.overflow && e.touches.length === 1) {
+    const atTop = sc ? sc.scrollTop <= 0 : window.scrollY <= 0;
+    const locked = sc ? sc.classList.contains('overflow-hidden') : Boolean(document.body.style.overflow);
+    if (atTop && !locked && e.touches.length === 1) {
       startY = e.touches[0].clientY;
       pulling = true;
     }
@@ -439,7 +453,8 @@ function initPullToRefresh() {
   document.addEventListener('touchmove', (e) => {
     if (!pulling) return;
     const dy = e.touches[0].clientY - startY;
-    if (dy > 10 && window.scrollY <= 0) {
+    const atTop = sc ? sc.scrollTop <= 0 : window.scrollY <= 0;
+    if (dy > 10 && atTop) {
       const h = Math.min(48, Math.round(dy * 0.45));
       banner.style.height = h + 'px';
       banner.style.opacity = Math.min(1, h / 36);
@@ -454,12 +469,12 @@ function initPullToRefresh() {
     pulling = false;
     const h = parseInt(banner.style.height || '0', 10);
     if (h >= 38) {
-      spin.classList.remove('hidden'); syncBodyScrollLock();
-      icon.classList.add('hidden'); syncBodyScrollLock();
+      spin.classList.remove('hidden');
+      icon.classList.add('hidden');
       txt.textContent = 'Refreshing...';
       await loadDashboard();
-      spin.classList.add('hidden'); syncBodyScrollLock();
-      icon.classList.remove('hidden'); syncBodyScrollLock();
+      spin.classList.add('hidden');
+      icon.classList.remove('hidden');
     }
     banner.style.height = '0px';
     banner.style.opacity = '0';
@@ -588,6 +603,7 @@ function switchTab(tab) {
       fetchSlateForLinesTab();
     }
   }
+  scrollAppToTop(false);
 }
 
 function renderAll() {
@@ -959,7 +975,7 @@ async function openSlateNavigator(pickerName) {
   NAV_GAMES = (APP_STATE && APP_STATE.nflSchedule && APP_STATE.nflSchedule.games) || [];
 
   switchTab('lines');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollAppToTop(true);
   await fetchSlateForLinesTab();
 }
 
@@ -981,7 +997,12 @@ async function fetchSlateForLinesTab() {
         }
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(APP_STATE)); } catch (_) {}
       }
-      if (CURRENT_TAB === 'lines' && !NAV_SELECTED_GAME) renderNavigator();
+      if (CURRENT_TAB === 'lines') {
+        if (NAV_SELECTED_GAME) {
+          NAV_SELECTED_GAME = NAV_GAMES.find(x => x.eventId === NAV_SELECTED_GAME.eventId) || NAV_SELECTED_GAME;
+        }
+        renderNavigator();
+      }
     }
   } catch (e) {}
 }
@@ -1273,9 +1294,11 @@ function renderDkGameCard(g) {
 function openGameHub(eventId) {
   NAV_SELECTED_GAME = NAV_GAMES.find(g => g.eventId === String(eventId));
   NAV_GAME_TAB = 'LINES';
+  NAV_ALT_TAB = 'SPREAD';
+  NAV_ALT_SHOW_ALL = false;
   NAV_SEARCH = '';
   renderNavigator();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollAppToTop(true);
 }
 
 async function switchGameHubTab(tab) {
@@ -1310,8 +1333,9 @@ async function fetchGameCategoryProps(category, forceRetry) {
 
   PROP_LOADING[cacheKey] = true;
   delete PROP_ERROR[cacheKey];
-  if (CURRENT_TAB === 'lines' && NAV_SELECTED_GAME && category !== 'alts') {
-    updateGameHubList();
+  if (CURRENT_TAB === 'lines' && NAV_SELECTED_GAME) {
+    if (category === 'alts') renderNavigator();
+    else updateGameHubList();
   }
 
   try {
@@ -1354,6 +1378,16 @@ function renderGameHub(body) {
     const altsKey = `${dkId || g.eventId}_alts`;
     const altsData = PROP_CACHE[altsKey];
     const altItems = (altsData && altsData.items) || [];
+    const altsLoading = Boolean(PROP_LOADING[altsKey]);
+    const altsErr = PROP_ERROR[altsKey];
+    const altsLoaded = Boolean(altsData);
+
+    const hasAwaySpread = o.awaySpread !== null && o.awaySpread !== undefined;
+    const hasHomeSpread = o.homeSpread !== null && o.homeSpread !== undefined;
+    const hasTotal = o.overUnder !== null && o.overUnder !== undefined;
+    const hasAwayMl = o.awayMl !== null && o.awayMl !== undefined;
+    const hasHomeMl = o.homeMl !== null && o.homeMl !== undefined;
+
     const hubIntelHtml = renderGameIntelStrip(g, false);
     const hubLineTag = (mType, teamAbbr) => {
       const sig = (g.edgeSignals || g.edges?.signals || []).find(s =>
@@ -1361,11 +1395,49 @@ function renderGameHub(body) {
         (!s.teamAbbr || s.teamAbbr === teamAbbr)
       );
       if (!sig) return '';
-      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">⚡ +${sig.evPct}% Edge</span>`;
-      if (sig.kind === 'STEAM') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">📈 ${escapeHtml(sig.label)}</span>`;
-      if (sig.kind === 'LOW_VIG') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds</span>`;
+      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">⚡ +${sig.evPct}% Edge</span></div>`;
+      if (sig.kind === 'STEAM') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">📈 ${escapeHtml(sig.label)}</span></div>`;
+      if (sig.kind === 'LOW_VIG') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds</span></div>`;
       return '';
     };
+
+    let altSectionHtml = '';
+    if (altsLoading) {
+      altSectionHtml = `
+        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-amber-300 flex items-center justify-center space-x-2 opacity-80 cursor-wait">
+          <span class="w-3.5 h-3.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span>
+          <span>Loading Live Alt Spreads &amp; Totals...</span>
+        </button>`;
+    } else if (altsErr) {
+      altSectionHtml = `
+        <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-3 text-center space-y-2 text-xs">
+          <div class="text-rose-300 font-bold">${escapeHtml(altsErr)}</div>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Retry</button>
+        </div>`;
+    } else if (altsLoaded && !altItems.length) {
+      const emptyReason = altsData.creditFloorHit
+        ? 'Odds API monthly safety floor reached — tap any main line above to customize alt spreads/totals in the Slip Drawer.'
+        : (altsData.reason === 'NO_DK_EVENT'
+          ? 'DraftKings alt lines aren\'t linked for this matchup yet — tap any main line above to set a custom alt line in the Slip Drawer.'
+          : 'No live DraftKings alt spreads or totals posted for this matchup right now — tap any main line above to customize in the Slip Drawer.');
+      altSectionHtml = `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-center space-y-2 text-xs">
+          <div class="text-slate-300 leading-relaxed">${emptyReason}</div>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">↻ Refresh Alt Lines</button>
+        </div>`;
+    } else if (altItems.length) {
+      altSectionHtml = `
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] font-bold uppercase text-amber-300">⚡ Live Alt Lines</span>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="text-[11px] font-bold text-slate-400 hover:text-white">↻ Refresh</button>
+        </div>
+        ${renderAltLinesPreview(g, altItems)}`;
+    } else {
+      altSectionHtml = `
+        <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition active:scale-[0.99]">
+          ⚡ Load Live Alt Spreads &amp; Totals
+        </button>`;
+    }
 
     tabContent = `
       ${hubIntelHtml}
@@ -1373,13 +1445,19 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Point Spread</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? -3.5}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">${g.away.abbr} ${o.awaySpread > 0 ? '+' + o.awaySpread : (o.awaySpread ?? '—')}${hubLineTag('SPREAD', g.away.abbr)}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.awaySpreadOdds ?? -110)}</span>
+            <button type="button" ${!hasAwaySpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwaySpread ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">${g.away.abbr} ${hasAwaySpread ? (o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread) : '—'}</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasAwaySpread ? formatOdds(o.awaySpreadOdds ?? -110) : '—'}</span>
+              </div>
+              ${hasAwaySpread ? hubLineTag('SPREAD', g.away.abbr) : ''}
             </button>
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? 3.5}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">${g.home.abbr} ${o.homeSpread > 0 ? '+' + o.homeSpread : (o.homeSpread ?? '—')}${hubLineTag('SPREAD', g.home.abbr)}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.homeSpreadOdds ?? -110)}</span>
+            <button type="button" ${!hasHomeSpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeSpread ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">${g.home.abbr} ${hasHomeSpread ? (o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread) : '—'}</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasHomeSpread ? formatOdds(o.homeSpreadOdds ?? -110) : '—'}</span>
+              </div>
+              ${hasHomeSpread ? hubLineTag('SPREAD', g.home.abbr) : ''}
             </button>
           </div>
         </div>
@@ -1387,13 +1465,19 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Game Total (O/U ${o.overUnder ?? '—'})</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? 44.5}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">O ${o.overUnder ?? '—'}${hubLineTag('TOTAL_OVER', '')}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.overOdds ?? -110)}</span>
+            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">O ${hasTotal ? o.overUnder : '—'}</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasTotal ? formatOdds(o.overOdds ?? -110) : '—'}</span>
+              </div>
+              ${hasTotal ? hubLineTag('TOTAL_OVER', '') : ''}
             </button>
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? 44.5}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">U ${o.overUnder ?? '—'}${hubLineTag('TOTAL_UNDER', '')}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.underOdds ?? -110)}</span>
+            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">U ${hasTotal ? o.overUnder : '—'}</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasTotal ? formatOdds(o.underOdds ?? -110) : '—'}</span>
+              </div>
+              ${hasTotal ? hubLineTag('TOTAL_UNDER', '') : ''}
             </button>
           </div>
         </div>
@@ -1401,21 +1485,24 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Moneyline</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">${g.away.abbr} ML${hubLineTag('ML', g.away.abbr)}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.awayMl ?? -110)}</span>
+            <button type="button" ${!hasAwayMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwayMl ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">${g.away.abbr} ML</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasAwayMl ? formatOdds(o.awayMl) : '—'}</span>
+              </div>
+              ${hasAwayMl ? hubLineTag('ML', g.away.abbr) : ''}
             </button>
-            <button type="button" onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 flex items-center justify-between gap-1">
-              <span class="font-black text-white truncate">${g.home.abbr} ML${hubLineTag('ML', g.home.abbr)}</span>
-              <span class="text-emerald-400 font-mono font-bold shrink-0">${formatOdds(o.homeMl ?? -110)}</span>
+            <button type="button" ${!hasHomeMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeMl ? 'opacity-40 cursor-not-allowed' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-white">${g.home.abbr} ML</span>
+                <span class="text-emerald-400 font-mono font-bold shrink-0">${hasHomeMl ? formatOdds(o.homeMl) : '—'}</span>
+              </div>
+              ${hasHomeMl ? hubLineTag('ML', g.home.abbr) : ''}
             </button>
           </div>
         </div>
 
-        <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
-          ⚡ ${altItems.length ? 'Alt Lines Loaded ✓' : 'Load Live Alt Spreads & Totals'}
-        </button>
-        ${altItems.length ? renderAltLinesPreview(g, altItems) : ''}
+        ${altSectionHtml}
       </div>`;
   } else if (NAV_GAME_TAB === 'ATTD') {
     tabContent = `
@@ -1559,21 +1646,109 @@ function groupPropsByStatAndPlayer(items) {
   return Object.values(byStat);
 }
 
+function resolveAltTeamAbbr(outcomeName, g) {
+  const n = String(outcomeName || '').toLowerCase();
+  const homeFull = String(g.home?.name || '').toLowerCase();
+  const awayFull = String(g.away?.name || '').toLowerCase();
+  const homeNick = homeFull.split(' ').pop();
+  const awayNick = awayFull.split(' ').pop();
+  const homeAbbr = String(g.home?.abbr || '').toLowerCase();
+  const awayAbbr = String(g.away?.abbr || '').toLowerCase();
+  if (homeFull && n === homeFull) return g.home.abbr;
+  if (awayFull && n === awayFull) return g.away.abbr;
+  if (homeNick && n.includes(homeNick)) return g.home.abbr;
+  if (awayNick && n.includes(awayNick)) return g.away.abbr;
+  if (homeAbbr && n === homeAbbr) return g.home.abbr;
+  if (awayAbbr && n === awayAbbr) return g.away.abbr;
+  return g.away?.abbr || '';
+}
+
 function renderAltLinesPreview(g, altItems) {
-  const sample = altItems.slice(0, 12);
-  return `
-    <div class="grid grid-cols-2 gap-1.5 pt-1 max-h-52 overflow-y-auto">
-      ${sample.map(a => {
-        const isTotal = a.marketKey === 'alternate_totals';
-        const mType = isTotal ? (String(a.name).toLowerCase() === 'over' ? 'TOTAL_OVER' : 'TOTAL_UNDER') : 'SPREAD';
-        const team = isTotal ? '' : (a.name.toLowerCase().includes(g.home.name.toLowerCase().split(' ').pop()) ? g.home.abbr : g.away.abbr);
-        return `
-          <button type="button" onclick="pickGameLine('${g.eventId}', '${mType}', '${team}', '${a.point}', ${a.odds})" class="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-emerald-500 text-left text-[11px]">
-            <div class="font-bold text-white truncate">${escapeHtml(a.name)} ${a.point > 0 && !isTotal ? '+' + a.point : a.point}</div>
-            <div class="font-mono text-emerald-400">${formatOdds(a.odds)}</div>
-          </button>`;
-      }).join('')}
+  const o = g.odds || {};
+  const isPlayable = (odds) => Number(odds) >= -450 && Number(odds) <= 500;
+  const spreadsAll = (altItems || []).filter(a => a.marketKey === 'alternate_spreads');
+  const totalsAll = (altItems || []).filter(a => a.marketKey === 'alternate_totals');
+
+  const controls = `
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="grid grid-cols-2 bg-slate-950 border border-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
+        <button type="button" onclick="NAV_ALT_TAB='SPREAD'; renderNavigator();" class="px-3 py-1 rounded-lg transition ${NAV_ALT_TAB === 'SPREAD' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Spreads (${spreadsAll.length})</button>
+        <button type="button" onclick="NAV_ALT_TAB='TOTAL'; renderNavigator();" class="px-3 py-1 rounded-lg transition ${NAV_ALT_TAB === 'TOTAL' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Totals (${totalsAll.length})</button>
+      </div>
+      <button type="button" onclick="NAV_ALT_SHOW_ALL=!NAV_ALT_SHOW_ALL; renderNavigator();" class="px-2.5 py-1 rounded-xl border text-[10px] font-bold transition ${NAV_ALT_SHOW_ALL ? 'bg-indigo-600/25 border-indigo-500/40 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">
+        ${NAV_ALT_SHOW_ALL ? 'Showing All' : 'Playable Only'}
+      </button>
     </div>`;
+
+  if (NAV_ALT_TAB === 'TOTAL') {
+    const byPt = {};
+    totalsAll.forEach(a => {
+      const k = String(a.point);
+      if (!byPt[k]) byPt[k] = { point: Number(a.point), over: null, under: null };
+      if (String(a.name).toLowerCase() === 'under') byPt[k].under = a;
+      else byPt[k].over = a;
+    });
+    let rows = Object.values(byPt).sort((a, b) => a.point - b.point);
+    if (!NAV_ALT_SHOW_ALL) {
+      const filtered = rows.filter(r => (r.over && isPlayable(r.over.odds)) || (r.under && isPlayable(r.under.odds)));
+      rows = filtered.length ? filtered : rows.slice(0, 10);
+    }
+    return `
+      ${controls}
+      <div class="space-y-1.5 pt-1">
+        ${rows.length ? rows.map(r => `
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            ${r.over ? `
+              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${r.point}', ${r.over.odds})" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
+                <span class="font-bold text-white">O ${r.point}</span>
+                <span class="font-mono font-bold text-emerald-400">${formatOdds(r.over.odds)}</span>
+              </button>` : '<div class="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600">—</div>'}
+            ${r.under ? `
+              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${r.point}', ${r.under.odds})" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
+                <span class="font-bold text-white">U ${r.point}</span>
+                <span class="font-mono font-bold text-emerald-400">${formatOdds(r.under.odds)}</span>
+              </button>` : '<div class="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600">—</div>'}
+          </div>`).join('') : '<div class="text-xs text-slate-400 text-center py-3">No alt totals returned for this matchup.</div>'}
+      </div>`;
+  }
+
+  const awayAbbr = g.away?.abbr || 'AWY';
+  const homeAbbr = g.home?.abbr || 'HME';
+  const awayBase = typeof o.awaySpread === 'number' ? o.awaySpread : 0;
+  const homeBase = typeof o.homeSpread === 'number' ? o.homeSpread : 0;
+
+  let awayList = spreadsAll.filter(a => resolveAltTeamAbbr(a.name, g) === awayAbbr).sort((a, b) => Math.abs(a.point - awayBase) - Math.abs(b.point - awayBase));
+  let homeList = spreadsAll.filter(a => resolveAltTeamAbbr(a.name, g) === homeAbbr).sort((a, b) => Math.abs(a.point - homeBase) - Math.abs(b.point - homeBase));
+
+  if (!NAV_ALT_SHOW_ALL) {
+    const af = awayList.filter(a => isPlayable(a.odds));
+    const hf = homeList.filter(a => isPlayable(a.odds));
+    awayList = (af.length ? af : awayList.slice(0, 8)).sort((a, b) => a.point - b.point);
+    homeList = (hf.length ? hf : homeList.slice(0, 8)).sort((a, b) => a.point - b.point);
+  } else {
+    awayList.sort((a, b) => a.point - b.point);
+    homeList.sort((a, b) => a.point - b.point);
+  }
+
+  const renderSpreadBtn = (a, abbr) => `
+    <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${abbr}', '${a.point}', ${a.odds})" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1 text-[11px]">
+      <span class="font-bold text-white">${escapeHtml(abbr)} ${a.point > 0 ? '+' + a.point : a.point}</span>
+      <span class="font-mono font-bold text-emerald-400">${formatOdds(a.odds)}</span>
+    </button>`;
+
+  return `
+    ${controls}
+    ${(awayList.length || homeList.length) ? `
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-bold uppercase text-slate-400 px-1">${escapeHtml(awayAbbr)}</div>
+          ${awayList.map(a => renderSpreadBtn(a, awayAbbr)).join('')}
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-bold uppercase text-slate-400 px-1">${escapeHtml(homeAbbr)}</div>
+          ${homeList.map(a => renderSpreadBtn(a, homeAbbr)).join('')}
+        </div>
+      </div>` : '<div class="text-xs text-slate-400 text-center py-3">No alt spreads returned for this matchup.</div>'}`;
 }
 
 function renderCustomLegBuilder(g) {
@@ -2048,9 +2223,15 @@ function renderGameIntelStrip(g, compact) {
         </div>` : ''}
       ${sigPills ? `<div class="flex flex-wrap gap-1.5">${sigPills}</div>` : ''}
       ${keyOut.length ? `
-        <div class="text-[11px] text-rose-200 bg-rose-950/25 border border-rose-500/20 rounded-xl px-2.5 py-1.5">
-          <span class="font-bold">🏥 Key Injuries:</span> ${escapeHtml(keyOut.slice(0, 5).map(i => `${i.team} ${i.name} (${i.pos} · ${i.status})`).join(' · '))}
-        </div>` : ''}
+        <details class="text-[11px] text-rose-200 bg-rose-950/25 border border-rose-500/20 rounded-xl px-2.5 py-1.5 group">
+          <summary class="cursor-pointer list-none flex items-center justify-between gap-2">
+            <span class="truncate"><span class="font-bold">🏥 Key Injuries (${keyOut.length}):</span> ${escapeHtml(keyOut.slice(0, 2).map(i => `${i.team} ${i.name.split(' ').pop()} (${i.status === 'Injured Reserve' ? 'IR' : (i.status === 'Questionable' ? 'Q' : i.status)})`).join(', '))}${keyOut.length > 2 ? ' +' + (keyOut.length - 2) : ''}</span>
+            <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="mt-1.5 pt-1.5 border-t border-rose-500/20 space-y-0.5 text-[10px]">
+            ${keyOut.slice(0, 8).map(i => `<div>• ${escapeHtml(`${i.team} ${i.name} (${i.pos} · ${i.status})`)}</div>`).join('')}
+          </div>
+        </details>` : ''}
     </div>`;
 }
 
@@ -3760,7 +3941,7 @@ function openSignalGuide(topic) {
         },
         {
           pill: '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">Fair Odds</span>',
-          desc: 'DraftKings is taking a smaller house fee ("vig" / juice, under 4.5%) than usual on this bet, giving you a better payout.'
+          desc: 'DraftKings is taking a smaller house fee ("vig" / juice, under 3.8%) than usual on this bet, giving you a better payout.'
         }
       ]
     },
