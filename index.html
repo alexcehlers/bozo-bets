@@ -252,6 +252,20 @@
     </div>
   </div>
 
+  <!-- Signal & Badge Guide Modal -->
+  <div id="guideModal" role="dialog" aria-modal="true" aria-label="Signal and Badge Guide" onclick="if (event.target === this) closeSignalGuide()" class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-300">📖 What Do These Badges Mean?</h3>
+          <button type="button" onclick="closeSignalGuide()" aria-label="Close guide" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        </div>
+      </div>
+      <div id="guideModalBody" class="px-5 py-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
 const CACHE_KEY = 'bozo_bets_cache_v2';
@@ -378,7 +392,7 @@ function renderSkeleton() {
 }
 
 function syncBodyScrollLock() {
-  const modalIds = ['slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'menuModal'];
+  const modalIds = ['guideModal', 'slipModal', 'scanModal', 'gameCenterModal', 'ticketModal', 'playerModal', 'splitModal', 'adminModal', 'menuModal'];
   const anyOpen = modalIds.some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
@@ -388,6 +402,7 @@ function syncBodyScrollLock() {
 
 function closeTopOpenModal() {
   const order = [
+    ['guideModal', closeSignalGuide],
     ['slipModal', closeSlipModal],
     ['scanModal', closeScanModal],
     ['gameCenterModal', closeGameCenter],
@@ -1024,6 +1039,13 @@ function renderNavigator() {
         </button>`).join('')}
     </div>
 
+    <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+      <span>Tap any line to customize &amp; lock</span>
+      <button type="button" onclick="openSignalGuide('edge')" class="text-indigo-300 hover:text-indigo-200 font-bold flex items-center space-x-1">
+        <span>ℹ️</span><span>What do badges mean?</span>
+      </button>
+    </div>
+
     <div id="slateGamesList" class="space-y-3"></div>
   `;
   updateSlateGamesList();
@@ -1158,11 +1180,11 @@ function renderDkGameCard(g) {
       (!s.teamAbbr || s.teamAbbr === teamAbbr)
     );
     const ev = sigs.find(s => (s.kind === 'EV' || s.kind === 'MISPRICED') && typeof s.evPct === 'number');
-    if (ev) return `<div class="text-[9px] font-black text-emerald-300 leading-tight mt-0.5">⚡ +${ev.evPct}%</div>`;
+    if (ev) return `<div class="text-[9px] font-black text-emerald-300 leading-tight mt-0.5">⚡ +${ev.evPct}% Edge</div>`;
     const stm = sigs.find(s => s.kind === 'STEAM');
-    if (stm) return `<div class="text-[9px] font-black text-amber-300 leading-tight mt-0.5">📈 Move</div>`;
+    if (stm) return `<div class="text-[9px] font-black text-amber-300 leading-tight mt-0.5">📈 Line Move</div>`;
     const lv = sigs.find(s => s.kind === 'LOW_VIG');
-    if (lv) return `<div class="text-[9px] font-bold text-sky-300 leading-tight mt-0.5">Low Vig</div>`;
+    if (lv) return `<div class="text-[9px] font-bold text-sky-300 leading-tight mt-0.5">Fair Odds</div>`;
     return '';
   };
 
@@ -1339,9 +1361,9 @@ function renderGameHub(body) {
         (!s.teamAbbr || s.teamAbbr === teamAbbr)
       );
       if (!sig) return '';
-      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">⚡ +${sig.evPct}%</span>`;
+      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">⚡ +${sig.evPct}% Edge</span>`;
       if (sig.kind === 'STEAM') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">📈 ${escapeHtml(sig.label)}</span>`;
-      if (sig.kind === 'LOW_VIG') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Low Vig</span>`;
+      if (sig.kind === 'LOW_VIG') return `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds</span>`;
       return '';
     };
 
@@ -1467,11 +1489,12 @@ function updateGameHubList() {
   const q = String(NAV_SEARCH || '').toLowerCase();
   if (NAV_GAME_TAB === 'ATTD') {
     const items = (cacheObj.items || []).filter(i => !q || i.playerName.toLowerCase().includes(q));
-    container.innerHTML = items.length ? items.map(i => `
+    const guideBar = items.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
+    container.innerHTML = items.length ? guideBar + items.map(i => `
       <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-3 text-xs transition tabular-nums gap-2">
         <span class="font-bold text-white truncate">${escapeHtml(i.playerName)} <span class="text-slate-400 font-normal">Anytime TD</span>
           ${i.injuryStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">⚠️ ${escapeHtml(i.injuryStatus)}</span>` : ''}
-          ${i.beneficiaryNote ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 ${escapeHtml(i.beneficiaryNote)}</span>` : ''}
+          ${i.beneficiaryNote ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 More Volume · ${escapeHtml(i.beneficiaryNote)}</span>` : ''}
         </span>
         <span class="font-mono font-black text-emerald-400 shrink-0">${formatOdds(i.odds)}</span>
       </button>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">No Anytime TD markets returned for this game yet.</div>';
@@ -1480,7 +1503,8 @@ function updateGameHubList() {
 
   const rawItems = (cacheObj.items || []).filter(i => !q || i.playerName.toLowerCase().includes(q));
   const grouped = groupPropsByStatAndPlayer(rawItems);
-  container.innerHTML = grouped.length ? grouped.map(sec => `
+  const propGuideBar = grouped.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
+  container.innerHTML = grouped.length ? propGuideBar + grouped.map(sec => `
     <div class="space-y-2">
       <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">${escapeHtml(sec.statLabel)}</div>
       ${sec.rows.map(r => {
@@ -1489,16 +1513,17 @@ function updateGameHubList() {
           ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">⚠️ ${escapeHtml(metaItem.injuryStatus)}</span>`
           : '';
         const benBadge = metaItem.beneficiaryNote
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 Role+</span>`
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 More Volume</span>`
           : '';
         const vigBadge = metaItem.lowVig && metaItem.vigPct !== null && metaItem.vigPct !== undefined
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Low Vig ${metaItem.vigPct}%</span>`
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds (${metaItem.vigPct}% fee)</span>`
           : '';
         return `
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 tabular-nums">
           <div class="min-w-0">
             <div class="font-bold text-xs text-white truncate">${escapeHtml(r.playerName)}${injBadge}</div>
             <div class="text-[11px] text-slate-400">O/U ${r.line} ${escapeHtml(r.statLabel)}${vigBadge}${benBadge}</div>
+            ${metaItem.beneficiaryNote ? `<div class="text-[10px] text-emerald-300/90 truncate">🤝 ${escapeHtml(metaItem.beneficiaryNote)}</div>` : ''}
           </div>
           <div class="grid grid-cols-2 gap-1.5 shrink-0 w-40">
             ${r.over ? `
@@ -1925,18 +1950,27 @@ function renderSweatCorrelationBanner(active, orderedLegs) {
   const extra = warnings.slice(1);
 
   if (!extra.length) {
-    return `<div class="rounded-2xl border px-3.5 py-2 text-[11px] font-bold flex items-center space-x-2 ${cls}"><span>${icon}</span><span>${escapeHtml(top.message)}</span></div>`;
+    return `<div class="rounded-2xl border px-3.5 py-2 text-[11px] font-bold flex items-center justify-between gap-2 ${cls}"><div class="flex items-center space-x-2 min-w-0"><span>${icon}</span><span>${escapeHtml(top.message)}</span></div><button type="button" onclick="event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] shrink-0">ℹ️</button></div>`;
   }
   return `
     <details class="rounded-2xl border px-3.5 py-2 text-[11px] ${cls}">
       <summary class="cursor-pointer list-none font-bold flex items-center justify-between gap-2">
         <span class="truncate">${icon} ${escapeHtml(top.message)}</span>
-        <span class="text-[10px] opacity-80 shrink-0">+${extra.length} more</span>
+        <span class="flex items-center space-x-1.5 shrink-0">
+          <span class="text-[10px] opacity-80">+${extra.length} more</span>
+          <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px]">ℹ️</button>
+        </span>
       </summary>
       <div class="mt-1.5 pt-1.5 border-t border-white/10 space-y-1">
         ${extra.map(w => `<div>• ${escapeHtml(w.message)}</div>`).join('')}
       </div>
     </details>`;
+}
+
+function formatSignalLabelPlain(label) {
+  return String(label || '')
+    .replace(/^Low-Vig\s+(ML|Spread|Total)\s*\(([^)]+)\)/i, 'Fair Odds ($1 · $2 fee)')
+    .replace(/^Low-Vig/i, 'Fair Odds');
 }
 
 function renderGameIntelStrip(g, compact) {
@@ -1960,7 +1994,7 @@ function renderGameIntelStrip(g, compact) {
       const homeFav = pred.homeWinProb >= 0.5;
       const favAbbr = homeFav ? (g.home?.abbr || 'HOME') : (g.away?.abbr || 'AWAY');
       const favPct = Math.round((homeFav ? pred.homeWinProb : pred.awayWinProb) * 100);
-      pills.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-bold">FPI: ${escapeHtml(favAbbr)} ${favPct}%</span>`);
+      pills.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-bold">ESPN: ${escapeHtml(favAbbr)} ${favPct}%</span>`);
     }
     if (wx && !wx.indoor && typeof wx.wind === 'number' && wx.wind >= 12) {
       pills.push(`<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-bold">💨 ${Math.round(wx.wind)}mph${wx.temp !== null ? ' ' + wx.temp + '°' : ''}</span>`);
@@ -1974,6 +2008,7 @@ function renderGameIntelStrip(g, compact) {
       pills.push(`<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 font-bold truncate max-w-[200px]">🏥 ${escapeHtml(injTxt)}${keyOut.length > 2 ? ' +' + (keyOut.length - 2) : ''}</span>`);
     }
     if (!pills.length) return '';
+    pills.push(`<button type="button" onclick="event.stopPropagation(); openSignalGuide('intel')" aria-label="What do these badges mean?" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">?</button>`);
     return `<div class="flex flex-wrap items-center gap-1 text-[10px]">${pills.join('')}</div>`;
   }
 
@@ -1982,20 +2017,23 @@ function renderGameIntelStrip(g, compact) {
     const cls = s.kind === 'EV' || s.kind === 'MISPRICED'
       ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
       : (s.kind === 'STEAM' ? 'bg-amber-500/15 border-amber-500/30 text-amber-300' : 'bg-sky-500/15 border-sky-500/30 text-sky-300');
-    return `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${escapeHtml(s.label)}</span>`;
+    return `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${escapeHtml(formatSignalLabelPlain(s.label))}</span>`;
   }).join('');
 
   return `
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5 text-xs">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-black uppercase tracking-wider text-indigo-300">🧠 Matchup Intel</span>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-300">🧠 Matchup Intel</span>
+          <button type="button" onclick="openSignalGuide('intel')" class="text-[10px] text-indigo-300 hover:text-indigo-200 font-bold underline decoration-dotted">What's this?</button>
+        </div>
         ${wx ? `<span class="text-[10px] text-slate-400">${wx.indoor ? '🏟️ Dome' : `🌤️ ${escapeHtml(wx.display || '')}${wx.temp !== null ? ' ' + wx.temp + '°F' : ''}${typeof wx.wind === 'number' ? ' · 💨 ' + Math.round(wx.wind) + ' mph' : ''}`}</span>` : ''}
       </div>
       ${homePct !== null ? `
         <div class="space-y-1">
           <div class="flex justify-between text-[10px] font-bold text-slate-300">
             <span>${escapeHtml(g.away?.abbr || 'AWY')} ${100 - homePct}%</span>
-            <span class="text-slate-400">ESPN FPI Projection</span>
+            <span class="text-slate-400">ESPN Win Model (FPI)</span>
             <span>${homePct}% ${escapeHtml(g.home?.abbr || 'HME')}</span>
           </div>
           <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden flex">
@@ -2005,8 +2043,8 @@ function renderGameIntelStrip(g, compact) {
         </div>` : ''}
       ${l5 && (l5.away || l5.home) ? `
         <div class="flex justify-between text-[10px] text-slate-400 font-mono">
-          <span>${escapeHtml(g.away?.abbr || '')} L5: ${escapeHtml(l5.away?.record || '—')} (${escapeHtml(l5.away?.form || '')})</span>
-          <span>${escapeHtml(g.home?.abbr || '')} L5: ${escapeHtml(l5.home?.record || '—')} (${escapeHtml(l5.home?.form || '')})</span>
+          <span>${escapeHtml(g.away?.abbr || '')} Last 5: ${escapeHtml(l5.away?.record || '—')} (${escapeHtml(l5.away?.form || '')})</span>
+          <span>${escapeHtml(g.home?.abbr || '')} Last 5: ${escapeHtml(l5.home?.record || '—')} (${escapeHtml(l5.home?.form || '')})</span>
         </div>` : ''}
       ${sigPills ? `<div class="flex flex-wrap gap-1.5">${sigPills}</div>` : ''}
       ${keyOut.length ? `
@@ -2122,12 +2160,13 @@ function renderSlipBody() {
   const aiChips = [];
   if (ai) {
     if (ai.edgePct !== null && ai.edgePct !== undefined && ai.edgePct >= 1.0) {
-      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">⚡ +${ai.edgePct}% EV</span>`);
+      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">⚡ +${ai.edgePct}% Edge</span>`);
     } else if (ai.edgeSummary) {
-      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">${escapeHtml(ai.edgeSummary)}</span>`);
+      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">${escapeHtml(formatSignalLabelPlain(ai.edgeSummary))}</span>`);
     }
     if (ai.vigPct !== null && ai.vigPct !== undefined) {
-      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">Vig ${ai.vigPct}%</span>`);
+      const vigLabel = ai.vigPct <= 4.5 ? `Fair Odds (${ai.vigPct}% fee)` : `Book Fee ${ai.vigPct}%`;
+      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">${vigLabel}</span>`);
     }
     if (ai.injuryContext) {
       aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/30 font-bold">🏥 ${escapeHtml(ai.injuryContext)}</span>`);
@@ -2136,7 +2175,10 @@ function renderSlipBody() {
 
   const corrBannerHtml = slipCorr.warnings.length ? `
     <div class="rounded-2xl border p-3 space-y-1 text-xs ${slipCorr.hasHigh ? 'bg-rose-950/45 border-rose-500/45 text-rose-200' : (slipCorr.hasMedium ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-indigo-950/35 border-indigo-500/35 text-indigo-200')}">
-      <div class="font-black text-[11px] uppercase tracking-wider">${slipCorr.hasHigh ? '⚠️ Parlay Conflict / Injury Warning' : (slipCorr.hasMedium ? '⚠️ Parlay Correlation Note' : '🔗 Same-Game Parlay Link')}</div>
+      <div class="flex items-center justify-between gap-2 font-black text-[11px] uppercase tracking-wider">
+        <span>${slipCorr.hasHigh ? '⚠️ Parlay Conflict / Injury Warning' : (slipCorr.hasMedium ? '⚠️ Parlay Correlation Note' : '🔗 Same-Game Parlay Link')}</span>
+        <button type="button" onclick="openSignalGuide('correlation')" class="text-[10px] underline decoration-dotted normal-case font-bold">Why?</button>
+      </div>
       ${slipCorr.warnings.map(w => `<div class="text-[11px] leading-snug">• ${escapeHtml(w.message)}</div>`).join('')}
     </div>` : '';
 
@@ -2144,7 +2186,10 @@ function renderSlipBody() {
     ${ai ? `
       <div class="bg-gradient-to-br from-violet-950/50 to-indigo-950/40 border border-violet-500/40 rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
-          <span class="text-violet-300">✨ AI Best Value Pick</span>
+          <div class="flex items-center space-x-1.5">
+            <span class="text-violet-300">✨ AI Best Value Pick</span>
+            <button type="button" onclick="openSignalGuide('ai')" aria-label="How AI Pick For Me works" class="text-[10px] text-violet-300 underline decoration-dotted normal-case font-bold">?</button>
+          </div>
           <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">${escapeHtml(ai.confidence)}</span>
         </div>
         <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(ai.rationale)}</p>
@@ -3675,6 +3720,17 @@ function renderMenuModalBody() {
       <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${IS_PUSH_SUBSCRIBED ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${IS_PUSH_SUBSCRIBED ? 'ON' : 'OFF'}</span>
     </button>
 
+    <button type="button" onclick="closeMenuModal(); openSignalGuide();" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-indigo-500/30 transition active:scale-[0.99]">
+      <div class="flex items-center space-x-3 text-left">
+        <span class="text-xl">📖</span>
+        <div>
+          <div class="text-sm font-bold text-indigo-300">Badge &amp; Betting Signal Guide</div>
+          <div class="text-xs text-slate-400">Plain-English guide to Edge, Fair Odds, Line Moves &amp; Conflicts</div>
+        </div>
+      </div>
+      <span class="text-xs font-bold text-indigo-400">Open →</span>
+    </button>
+
     <button type="button" onclick="closeMenuModal(); openAdminMenu();" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-amber-500/30 transition active:scale-[0.99]">
       <div class="flex items-center space-x-3 text-left">
         <span class="text-xl">🛡️</span>
@@ -3686,6 +3742,120 @@ function renderMenuModalBody() {
       <span class="text-xs font-bold text-amber-400">Open →</span>
     </button>
   `;
+}
+
+function openSignalGuide(topic) {
+  const sections = [
+    {
+      id: 'edge',
+      title: 'Edge & Value Badges',
+      items: [
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black">⚡ +X% Edge</span>',
+          desc: 'DraftKings is paying out more than ESPN\'s win projection (or the point spread) says the bet should pay. Bigger % = stronger estimated value—always check late injury news.'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black">📈 Line Move</span>',
+          desc: 'The odds or spread moved noticeably since opening, usually because heavy or sharp money came in on one side.'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">Fair Odds</span>',
+          desc: 'DraftKings is taking a smaller house fee ("vig" / juice, under 4.5%) than usual on this bet, giving you a better payout.'
+        }
+      ]
+    },
+    {
+      id: 'intel',
+      title: 'Matchup Intel',
+      items: [
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-bold">ESPN Model (FPI)</span>',
+          desc: 'ESPN\'s pre-game win probability projection for each team before kickoff.'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono font-bold">Last 5</span>',
+          desc: 'Each team\'s win-loss record and game results (W/L) over their last 5 games.'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-bold">💨 Wind / 🏟️ Dome</span>',
+          desc: 'Flags outdoor wind of 12+ mph (which can hurt passing and kicking, favoring Unders) or climate-controlled dome games.'
+        }
+      ]
+    },
+    {
+      id: 'props',
+      title: 'Player Props & Injuries',
+      items: [
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-black">🏥 Out / IR / Q</span>',
+          desc: 'Highlights key skill players (QB, RB, WR, TE) who are out or questionable so you don\'t accidentally bet an injured player.'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">🤝 More Volume</span>',
+          desc: 'A healthy teammate at the same position who may get extra targets or carries because a starter is out.'
+        }
+      ]
+    },
+    {
+      id: 'correlation',
+      title: 'Parlay Conflicts & Links',
+      items: [
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-rose-950/60 border border-rose-500/40 text-rose-200 font-black">⚠️ Conflict</span>',
+          desc: 'Legs work directly against each other (like picking both sides of the same game, or betting a player who is Out).'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-200 font-black">⚠️ Caution</span>',
+          desc: 'Game scripts fight each other (for example, betting a low-scoring Under while also taking a QB\'s Passing Yards Over).'
+        },
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-indigo-950/50 border border-indigo-500/40 text-indigo-200 font-black">🔗 Stack / Link</span>',
+          desc: 'Same-game legs that tend to win together (like a QB\'s Passing Yards Over paired with his WR\'s Receiving Yards Over).'
+        }
+      ]
+    },
+    {
+      id: 'ai',
+      title: '✨ Pick For Me',
+      items: [
+        {
+          pill: '<span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-200 border border-violet-400/30 font-black">AI Value Picker</span>',
+          desc: 'Scans upcoming DraftKings lines, skips Out/IR/Doubtful players and conflicting legs, blocks heavy favorites (-200 or worse), and picks the top value spot.'
+        }
+      ]
+    }
+  ];
+
+  const body = document.getElementById('guideModalBody');
+  body.innerHTML = sections.map(sec => {
+    const activeRing = topic && sec.id === topic ? 'ring-1 ring-indigo-400/60 border-indigo-500/40' : 'border-slate-800';
+    return `
+      <div id="guideSec_${sec.id}" class="bg-slate-950 border ${activeRing} rounded-2xl p-3.5 space-y-2.5">
+        <div class="text-[11px] font-black uppercase tracking-wider text-slate-200">${sec.title}</div>
+        <div class="space-y-2">
+          ${sec.items.map(it => `
+            <div class="space-y-1">
+              <div>${it.pill}</div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">${it.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('guideModal').classList.remove('hidden');
+  syncBodyScrollLock();
+
+  if (topic) {
+    const target = document.getElementById(`guideSec_${topic}`);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+}
+
+function closeSignalGuide() {
+  document.getElementById('guideModal').classList.add('hidden');
+  syncBodyScrollLock();
 }
 </script>
 </body>
