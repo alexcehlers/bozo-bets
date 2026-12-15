@@ -292,6 +292,8 @@ let PROP_CACHE = {}; // { `${dkEventId}_${cat}`: response }
 let PROP_LOADING = {};
 let PROP_ERROR = {};
 let SLIP_DRAFT = null;
+let AI_PICK_EXCLUDES = [];
+let AI_PICK_BUSY = false;
 
 // ============================================================================
 // INIT & DATA FETCHING
@@ -699,13 +701,36 @@ function renderSweatTab() {
   }
 
   const pastParlays = parlays.filter(p => p.ParlayId !== active.ParlayId);
+  const expandFirstHistory = isBuilding && lockedCount === 0 && pastParlays.length > 0;
+  const lastP = pastParlays[0] || null;
+  let lastRecapHtml = '';
+  if (expandFirstHistory && lastP) {
+    const lst = String(lastP.Status || '').toUpperCase();
+    const lHit = (lastP.legs || []).filter(l => l.Status === 'HIT').length;
+    const lTot = (lastP.legs || []).length || 4;
+    const recapTone = (lst === 'WON' || lst === 'CASHOUT')
+      ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+      : (lst === 'LOST' ? 'bg-rose-950/35 border-rose-500/30 text-rose-200' : 'bg-slate-900 border-slate-800 text-slate-300');
+    const recapText = (lst === 'WON' || lst === 'CASHOUT')
+      ? `💰 Last: ${escapeHtml(lastP.Title)} Cashed (+$${lastP.ActualPayout || lastP.ProjectedPayout})`
+      : (lst === 'LOST'
+        ? `💀 Last: ${escapeHtml(lastP.Title)} Bozo'd (${lHit}/${lTot} hit)`
+        : `Last: ${escapeHtml(lastP.Title)} (${lst})`);
+    lastRecapHtml = `
+      <a href="#recentParlaysSection" class="block rounded-2xl border px-3.5 py-2.5 text-xs font-bold flex items-center justify-between ${recapTone}">
+        <span class="truncate pr-2">${recapText}</span>
+        <span class="text-[11px] opacity-80 shrink-0">View ↓</span>
+      </a>`;
+  }
+
   const historyHtml = pastParlays.length ? `
-    <div class="space-y-2.5 pt-2">
+    <div id="recentParlaysSection" class="space-y-2.5 pt-2">
       <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Recent Parlays</h3>
-      ${pastParlays.map(p => renderHistoryCard(p)).join('')}
+      ${pastParlays.map((p, idx) => renderHistoryCard(p, expandFirstHistory && idx === 0)).join('')}
     </div>` : '';
 
   container.innerHTML = `
+    ${lastRecapHtml}
     <div class="bg-gradient-to-br ${heroTheme} border rounded-3xl p-5 shadow-xl space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
@@ -776,9 +801,14 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
           </div>
           <div class="text-xs text-slate-400 mt-1.5">${pendingSync ? 'Clearing pick...' : (leg.Selection ? `Draft: ${escapeHtml(leg.Selection)}` : 'No leg locked in yet')}</div>
         </div>
-        <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[40px] px-3.5 py-2 rounded-xl ${pickBtnCls} text-xs font-black shrink-0 shadow transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
-          ${isMe ? '🎯 Pick My Leg' : `Pick for ${escapeHtml(leg.Picker)}`}
-        </button>
+        <div class="flex flex-col space-y-1.5 shrink-0">
+          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl ${pickBtnCls} text-xs font-black shadow transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+            ${isMe ? '🎯 Pick My Leg' : `Pick for ${escapeHtml(leg.Picker)}`}
+          </button>
+          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="requestAiPick('${escapeHtml(leg.Picker)}', true)" class="min-h-[34px] px-3 py-1 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-[11px] font-bold transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+            ✨ Pick For Me
+          </button>
+        </div>
       </div>`;
   }
 
@@ -847,7 +877,7 @@ function askClearPick(legId, pickerName) {
   `;
 }
 
-function renderHistoryCard(p) {
+function renderHistoryCard(p, defaultOpen) {
   const st = String(p.Status || 'OPEN').toUpperCase();
   const icon = st === 'WON' ? '💰' : (st === 'CASHOUT' ? '💵' : (st === 'LOST' ? '💀' : '⏳'));
   const legsMini = (p.legs || []).map(l => {
@@ -864,7 +894,7 @@ function renderHistoryCard(p) {
   }).join('');
 
   return `
-    <details class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 group">
+    <details class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 group" ${defaultOpen ? 'open' : ''}>
       <summary class="flex items-center justify-between cursor-pointer list-none">
         <div class="flex items-center space-x-2.5 min-w-0">
           <span class="text-lg">${icon}</span>
@@ -974,9 +1004,12 @@ function renderNavigator() {
             ${players.map(p => `<option value="${escapeHtml(p)}" ${NAV_PICKER === p ? 'selected' : ''} class="bg-slate-900 text-white">${escapeHtml(p)}</option>`).join('')}
           </select>
         </div>
-        <select onchange="changeNavWeek(this.value)" aria-label="Select NFL Week" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white shrink-0">
-          ${Array.from({ length: 18 }, (_, i) => i + 1).map(w => `<option value="${w}" ${Number(NAV_WEEK) === w ? 'selected' : ''}>Wk ${w}</option>`).join('')}
-        </select>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          ${!isPlaced ? `<button type="button" onclick="requestAiPick(NAV_PICKER, true)" class="px-2.5 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold transition active:scale-95">✨ Pick For Me</button>` : ''}
+          <select onchange="changeNavWeek(this.value)" aria-label="Select NFL Week" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white shrink-0">
+            ${Array.from({ length: 18 }, (_, i) => i + 1).map(w => `<option value="${w}" ${Number(NAV_WEEK) === w ? 'selected' : ''}>Wk ${w}</option>`).join('')}
+          </select>
+        </div>
       </div>
       ${isPlaced ? `<div class="text-[11px] text-indigo-300 bg-indigo-950/40 border border-indigo-500/30 rounded-xl px-3 py-1.5">🔒 Active parlay is placed on DraftKings — browsing live lines &amp; stats.</div>` : ''}
       <input id="slateSearchInput" type="text" value="${escapeHtml(NAV_GAME_SEARCH)}" oninput="NAV_GAME_SEARCH=this.value; updateSlateGamesList();" placeholder="Search team or matchup (e.g. KC, Lions, BUF)..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500">
@@ -1648,6 +1681,70 @@ function previewParlayImpact() {
   return { odds: am, payout: (stake * dec).toFixed(0), stake: stake };
 }
 
+async function requestAiPick(pickerName, resetExcludes) {
+  if (AI_PICK_BUSY) return;
+  const picker = pickerName || MY_NAME || 'Alex';
+  if (resetExcludes) AI_PICK_EXCLUDES = [];
+  AI_PICK_BUSY = true;
+
+  document.getElementById('slipPickerLabel').textContent = `✨ AI Value Pick for ${picker}`;
+  document.getElementById('slipMatchupLabel').textContent = 'Scanning DraftKings lines...';
+  document.getElementById('slipBody').innerHTML = `
+    <div class="bg-violet-950/30 border border-violet-500/30 rounded-2xl p-5 space-y-3 text-center">
+      <div class="w-8 h-8 border-2 border-violet-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <div class="text-xs font-bold text-violet-200">Finding best value bet for ${escapeHtml(picker)}...</div>
+      <div class="text-[11px] text-slate-400">Filtering upcoming DraftKings lines &amp; props (odds worse than -200)</div>
+    </div>`;
+  document.getElementById('slipModal').classList.remove('hidden'); syncBodyScrollLock();
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'ai_pick_for_me',
+        picker: picker,
+        excludeKeys: AI_PICK_EXCLUDES
+      })
+    });
+    const data = await res.json();
+    if (!data || !data.ok || !data.leg) {
+      const msg = (data && data.message) || 'Could not generate a value pick right now.';
+      document.getElementById('slipBody').innerHTML = `
+        <div class="bg-rose-950/35 border border-rose-500/40 rounded-2xl p-4 text-center space-y-3 text-xs">
+          <div class="text-rose-200 font-bold">${escapeHtml(msg)}</div>
+          <button type="button" onclick="requestAiPick('${escapeHtml(picker)}', false)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Try Again</button>
+        </div>`;
+      return;
+    }
+
+    if (data.candidateKey && !AI_PICK_EXCLUDES.includes(data.candidateKey)) {
+      AI_PICK_EXCLUDES.push(data.candidateKey);
+    }
+    if (data.week) NAV_WEEK = data.week;
+
+    openSlipDrawer({
+      Picker: picker,
+      ...data.leg,
+      BaseLine: data.leg.Line,
+      BaseOdds: data.leg.Odds,
+      _aiPick: {
+        rationale: data.rationale,
+        confidence: data.confidence || 'Top Value',
+        modelUsed: data.modelUsed || ''
+      }
+    });
+  } catch (err) {
+    document.getElementById('slipBody').innerHTML = `
+      <div class="bg-rose-950/35 border border-rose-500/40 rounded-2xl p-4 text-center space-y-3 text-xs">
+        <div class="text-rose-200 font-bold">Network error contacting AI recommender.</div>
+        <button type="button" onclick="requestAiPick('${escapeHtml(picker)}', false)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Retry</button>
+      </div>`;
+  } finally {
+    AI_PICK_BUSY = false;
+  }
+}
+
 function renderSlipBody() {
   const d = SLIP_DRAFT;
   const step = getLineStep(d);
@@ -1655,8 +1752,18 @@ function renderSlipBody() {
   const canToggleDir = d.MarketType === 'TOTAL_OVER' || d.MarketType === 'TOTAL_UNDER' || (d.MarketType === 'PLAYER_PROP' && d.StatKey !== 'ANYTIME_TD');
   const impact = previewParlayImpact();
   const lineMoved = canEditLine && Number(d.Line) !== Number(d.BaseLine);
+  const ai = d._aiPick || null;
 
   document.getElementById('slipBody').innerHTML = `
+    ${ai ? `
+      <div class="bg-gradient-to-br from-violet-950/50 to-indigo-950/40 border border-violet-500/40 rounded-2xl p-3.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+          <span class="text-violet-300">✨ AI Best Value Pick</span>
+          <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">${escapeHtml(ai.confidence)}</span>
+        </div>
+        <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(ai.rationale)}</p>
+      </div>` : ''}
+
     <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
       <div class="text-xs text-slate-400">Pick Selection</div>
       <div class="font-black text-base text-white">${escapeHtml(d.Selection)}</div>
@@ -1684,12 +1791,16 @@ function renderSlipBody() {
       <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="SLIP_DRAFT.Odds = Number(this.value); document.getElementById('slipImpact').textContent = formatOdds(previewParlayImpact().odds) + ' · $' + previewParlayImpact().stake + ' → $' + previewParlayImpact().payout;" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
     </div>
 
-    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs tabular-nums">
       <span class="text-indigo-200 font-semibold">Parlay Preview</span>
       <span id="slipImpact" class="font-mono font-black text-white">${formatOdds(impact.odds)} · $${impact.stake} → $${impact.payout}</span>
     </div>
 
-    <div id="slipLockWrap">
+    <div id="slipLockWrap" class="space-y-2">
+      ${ai ? `
+        <button type="button" onclick="requestAiPick('${escapeHtml(d.Picker)}', false)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-violet-200 transition active:scale-[0.99]">
+          🔄 Try Another Pick
+        </button>` : ''}
       <button type="button" onclick="askLockConfirm()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99]">
         🔒 Lock In ${escapeHtml(d.Picker)}'s Pick
       </button>
