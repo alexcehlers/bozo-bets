@@ -29,9 +29,9 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-    .app-header { padding-top: env(safe-area-inset-top, 0px); }
+    .app-header { padding-top: max(env(safe-area-inset-top, 0px), 8px); }
     @media (display-mode: standalone) {
-      .app-header { padding-top: calc(env(safe-area-inset-top, 0px) + 18px); }
+      .app-header { padding-top: max(env(safe-area-inset-top, 0px), 12px); }
     }
     @keyframes pulse-fast { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     .animate-pulse-fast { animation: pulse-fast 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
@@ -61,7 +61,7 @@
             <span id="headerIdentityName">Alex</span>
             <span class="text-[10px] opacity-75">▾</span>
           </button>
-          <div id="identityPopover" class="hidden absolute right-12 top-12 z-50 w-40 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 space-y-1"></div>
+          <div id="identityPopover" class="hidden absolute right-0 top-[calc(100%+8px)] z-50 w-44 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-1.5 space-y-1"></div>
           <button type="button" onclick="openMenuModal()" id="menuBtn" aria-label="Open menu and settings" class="h-11 w-11 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
           </button>
@@ -100,7 +100,7 @@
   </div>
 
   <!-- Toast Banner -->
-  <div id="toast" role="status" aria-live="polite" onclick="this.classList.add('hidden')" class="fixed top-20 left-1/2 -translate-x-1/2 z-[80] hidden max-w-md w-[90%] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
+  <div id="toast" role="status" aria-live="polite" onclick="this.classList.add('hidden')" class="fixed top-[calc(env(safe-area-inset-top,0px)+76px)] left-1/2 -translate-x-1/2 z-[90] hidden max-w-md w-[90%] min-h-[44px] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-bold text-white shadow-2xl flex items-center justify-between gap-2 cursor-pointer">
     <span id="toastText"></span>
     <span class="opacity-60 text-[10px] shrink-0" aria-hidden="true">✕</span>
   </div>
@@ -129,39 +129,43 @@
 
   <!-- Customize Line & Lock-In Slip Drawer -->
   <div id="slipModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeSlipModal()" class="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl p-5 pt-3 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)] max-h-[90dvh] overflow-y-auto no-scrollbar">
-      <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto"></div>
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div>
-          <div id="slipPickerLabel" class="text-[11px] font-black uppercase text-emerald-400">Locking In For Alex</div>
-          <h3 id="slipMatchupLabel" class="font-black text-sm text-white">Customize Line &amp; Odds</h3>
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0 pr-2">
+            <div id="slipPickerLabel" class="text-[11px] font-black uppercase text-emerald-400 truncate">Locking In For Alex</div>
+            <h3 id="slipMatchupLabel" class="font-black text-sm text-white truncate">Customize Line &amp; Odds</h3>
+          </div>
+          <button type="button" onclick="closeSlipModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
-        <button type="button" onclick="closeSlipModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
       </div>
-      <div id="slipBody" class="space-y-4"></div>
+      <div id="slipBody" class="px-5 py-4 space-y-4"></div>
     </div>
   </div>
 
   <!-- Placed on DraftKings / Edit Ticket Modal -->
   <div id="ticketModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeTicketModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl p-5 pt-3 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)] max-h-[90dvh] overflow-y-auto no-scrollbar">
-      <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto"></div>
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 id="ticketModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">✏️ Placed Bet &amp; Odds</h3>
-        <button type="button" onclick="closeTicketModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="ticketModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400 min-w-0 pr-2 truncate">✏️ Placed Bet &amp; Odds</h3>
+          <button type="button" onclick="closeTicketModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        </div>
       </div>
-      <div id="ticketModalBody" class="space-y-3"></div>
+      <div id="ticketModalBody" class="px-5 py-4 space-y-3"></div>
     </div>
   </div>
 
   <!-- Player Deep-Dive Modal -->
   <div id="playerModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closePlayerModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[88dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
-          <h3 id="playerModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400">Player Breakdown</h3>
-          <button type="button" onclick="closePlayerModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="playerModalTitle" class="font-black text-sm uppercase tracking-wider text-indigo-400 min-w-0 pr-2 truncate">Player Breakdown</h3>
+          <button type="button" onclick="closePlayerModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
       </div>
       <div id="playerModalBody" class="px-5 py-4 space-y-4"></div>
@@ -170,22 +174,24 @@
 
   <!-- Cashout Split Modal -->
   <div id="splitModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeSplitModal()" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl p-5 pt-3 space-y-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
-      <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto"></div>
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-black text-sm uppercase tracking-wider text-emerald-400">💸 Split / Withdraw House Money</h3>
-        <button type="button" onclick="closeSplitModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm uppercase tracking-wider text-emerald-400 min-w-0 pr-2 truncate">💸 Split / Withdraw House Money</h3>
+          <button type="button" onclick="closeSplitModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        </div>
       </div>
-      <div class="space-y-3 text-xs">
+      <div class="px-5 py-4 space-y-3 text-xs">
         <div>
           <label class="block text-slate-400 font-semibold mb-1">Total Amount to Withdraw ($)</label>
-          <input id="splitAmount" type="number" step="0.01" placeholder="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+          <input id="splitAmount" type="number" step="0.01" placeholder="100" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
         </div>
         <div>
           <label class="block text-slate-400 font-semibold mb-1">Notes</label>
-          <input id="splitNotes" type="text" placeholder="Venmo payout split" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+          <input id="splitNotes" type="text" placeholder="Venmo payout split" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
         </div>
-        <button type="button" onclick="submitCashoutSplit(this)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">Record Split</button>
+        <button type="button" onclick="submitCashoutSplit(this)" class="w-full min-h-[44px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">Record Split</button>
       </div>
     </div>
   </div>
@@ -193,11 +199,11 @@
   <!-- 📸 Scan DraftKings Slip Modal -->
   <div id="scanModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeScanModal()" class="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">📸 Scan DraftKings Bet Slip</h3>
-          <button type="button" onclick="closeScanModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400 min-w-0 pr-2 truncate">📸 Scan DraftKings Bet Slip</h3>
+          <button type="button" onclick="closeScanModal()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
       </div>
       <div id="scanModalBody" class="px-5 py-4 space-y-4"></div>
@@ -207,14 +213,14 @@
   <!-- 📊 NFL Game Center Modal -->
   <div id="gameCenterModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeGameCenter()" class="fixed inset-0 z-[55] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar pb-[env(safe-area-inset-bottom)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center space-x-2 min-w-0">
-            <span class="text-base" aria-hidden="true">📊</span>
-            <div>
-              <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">NFL Game Center</h3>
-              <div id="gcUpdatedLabel" class="text-[10px] text-slate-400 font-mono"></div>
+            <span class="text-base shrink-0" aria-hidden="true">📊</span>
+            <div class="min-w-0">
+              <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400 truncate">NFL Game Center</h3>
+              <div id="gcUpdatedLabel" class="text-[10px] text-slate-400 font-mono truncate"></div>
             </div>
           </div>
           <div class="flex items-center space-x-1 shrink-0">
@@ -230,11 +236,11 @@
   <!-- 🛡️ Commissioner Admin Menu Modal -->
   <div id="adminModal" role="dialog" aria-modal="true" onclick="if (event.target === this) closeAdminMenu()" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="font-black text-sm uppercase tracking-wider text-amber-400">🛡️ Commissioner Menu</h3>
-          <button type="button" onclick="closeAdminMenu()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm uppercase tracking-wider text-amber-400 min-w-0 pr-2 truncate">🛡️ Commissioner Menu</h3>
+          <button type="button" onclick="closeAdminMenu()" aria-label="Close" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
       </div>
       <div id="adminModalBody" class="px-5 py-4 space-y-4"></div>
@@ -243,12 +249,12 @@
 
   <!-- Hamburger Menu & Settings Modal -->
   <div id="menuModal" role="dialog" aria-modal="true" aria-label="Menu and Settings" onclick="if (event.target === this) closeMenuModal()" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl pb-[calc(env(safe-area-inset-bottom)+20px)]">
-      <div class="px-5 pt-2.5 pb-3 border-b border-slate-800">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400">⚙️ Menu &amp; Settings</h3>
-          <button type="button" onclick="closeMenuModal()" aria-label="Close menu" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-400 min-w-0 pr-2 truncate">⚙️ Menu &amp; Settings</h3>
+          <button type="button" onclick="closeMenuModal()" aria-label="Close menu" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
       </div>
       <div id="menuModalBody" class="px-5 pt-4 space-y-3"></div>
@@ -258,11 +264,11 @@
   <!-- Signal & Badge Guide Modal -->
   <div id="guideModal" role="dialog" aria-modal="true" aria-label="Signal and Badge Guide" onclick="if (event.target === this) closeSignalGuide()" class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+20px)]">
-      <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 px-5 pt-2.5 pb-3">
+      <div class="sticky top-0 z-10 bg-slate-900 border-b border-slate-800 px-5 pt-2.5 pb-3">
         <div class="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-2"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-300">📖 What Do These Badges Mean?</h3>
-          <button type="button" onclick="closeSignalGuide()" aria-label="Close guide" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm uppercase tracking-wider text-indigo-300 min-w-0 pr-2 truncate">📖 What Do These Badges Mean?</h3>
+          <button type="button" onclick="closeSignalGuide()" aria-label="Close guide" class="text-slate-400 hover:text-white h-11 w-11 -mr-2 rounded-full flex items-center justify-center font-bold shrink-0"><span class="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center">✕</span></button>
         </div>
       </div>
       <div id="guideModalBody" class="px-5 py-4 space-y-3 text-xs"></div>
@@ -533,7 +539,7 @@ function showToast(msg, type) {
     info: 'bg-slate-800/95 border-slate-600 text-white'
   };
   const styleCls = clsMap[type] || clsMap.info;
-  el.className = `fixed top-20 left-1/2 -translate-x-1/2 z-[80] max-w-md w-[90%] px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl flex items-center justify-between gap-2 cursor-pointer ${styleCls}`;
+  el.className = `fixed top-[calc(env(safe-area-inset-top,0px)+76px)] left-1/2 -translate-x-1/2 z-[90] max-w-md w-[90%] min-h-[44px] px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-2xl flex items-center justify-between gap-2 cursor-pointer ${styleCls}`;
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.add('hidden'), type === 'info' ? 2800 : 4500);
 }
@@ -555,7 +561,7 @@ function toggleIdentityMenu(ev) {
   pop.innerHTML = `
     <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">I am</div>
     ${players.map(p => `
-      <button type="button" onclick="setMyName('${escapeHtml(p)}'); closeIdentityMenu();" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition ${MY_NAME === p ? 'bg-indigo-600 text-white' : 'text-slate-200 hover:bg-slate-800'}">
+      <button type="button" onclick="setMyName('${escapeHtml(p)}'); closeIdentityMenu();" class="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl text-sm font-bold transition ${MY_NAME === p ? 'bg-indigo-600 text-white' : 'text-slate-200 hover:bg-slate-800'}">
         <span>${escapeHtml(p)}</span>
         ${MY_NAME === p ? '<span>✓</span>' : ''}
       </button>`).join('')}
@@ -710,7 +716,7 @@ function renderSweatTab() {
   if (isBuilding && lockedCount === 4) {
     primaryActions = `
       <div class="space-y-1.5 pt-1">
-        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1.5 shadow-lg transition active:scale-95">
+        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full min-h-[44px] py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white flex items-center justify-center space-x-1.5 shadow-lg transition active:scale-95">
           <span>📋</span><span>Copy Slip for DraftKings</span>
         </button>
         <div class="text-[11px] text-center text-emerald-300/90 font-medium">All 4 legs locked! Place on DK, then scan or confirm in Commissioner Tools.</div>
@@ -718,14 +724,14 @@ function renderSweatTab() {
   } else if (isBuilding && lockedCount > 0) {
     primaryActions = `
       <div class="pt-1">
-        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
           <span>📋</span><span>Copy DraftKings Slip (${lockedCount}/4)</span>
         </button>
       </div>`;
   } else if (activeStatus === 'OPEN') {
     primaryActions = `
       <div class="pt-1">
-        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
+        <button type="button" onclick="copyDkSlip('${active.ParlayId}')" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition active:scale-95">
           <span>📋</span><span>Copy Slip</span>
         </button>
       </div>`;
@@ -763,8 +769,8 @@ function renderSweatTab() {
   container.innerHTML = `
     ${lastRecapHtml}
     <div class="bg-gradient-to-br ${heroTheme} border rounded-3xl p-5 shadow-xl space-y-4">
-      <div class="flex items-start justify-between gap-2">
-        <div>
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide ${badge.cls}">${badge.label}</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${fundingLabel}</span>
@@ -779,7 +785,7 @@ function renderSweatTab() {
       </div>
 
       <div class="space-y-1.5">
-        <div class="flex justify-between text-[11px] font-semibold text-slate-400 tabular-nums">
+        <div class="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-400 tabular-nums">
           <span>${isBuilding ? `${lockedCount} of 4 Friends Locked In` : `${sweat.hit} of ${sweat.total} Legs Cashed`}</span>
           <span>${isBuilding ? (lockedCount === 4 ? 'Ready to place on DK!' : 'Waiting on picks...') : `${sweat.live} Live · ${sweat.pending} Pending`}</span>
         </div>
@@ -789,8 +795,8 @@ function renderSweatTab() {
       ${isBuilding && lockedCount > 0 ? renderSweatCorrelationBanner(active, orderedLegs) : ''}
 
       ${!isBuilding && active.cashout && active.cashout.available && activeStatus === 'OPEN' ? `
-        <div class="bg-slate-950/75 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 tabular-nums">
-          <div>
+        <div class="bg-slate-950/75 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 tabular-nums">
+          <div class="min-w-0">
             <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">💵 Est. DK Cashout</div>
             <div class="text-xs text-slate-400 font-mono mt-0.5">$${formatCashoutVal(active.cashout.min)} – $${formatCashoutVal(active.cashout.max)} · ${active.cashout.liveWinProbPct}% Live Odds</div>
           </div>
@@ -825,7 +831,7 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
       ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
       : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200';
     return `
-      <div class="border ${pendingSync ? 'border-amber-500/50 bg-amber-950/15' : (isMe ? 'border-indigo-500/60 bg-indigo-950/20' : 'border-dashed border-slate-700 bg-slate-900/60')} rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="border ${pendingSync ? 'border-amber-500/50 bg-amber-950/15' : (isMe ? 'border-indigo-500/60 bg-indigo-950/20' : 'border-dashed border-slate-700 bg-slate-900/60')} rounded-2xl p-4 space-y-3">
         <div class="min-w-0">
           <div class="flex items-center space-x-2">
             <span class="px-2 py-0.5 rounded-md ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'} text-[11px] font-black uppercase">${escapeHtml(leg.Picker)}</span>
@@ -834,11 +840,11 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
           </div>
           <div class="text-xs text-slate-400 mt-1.5">${pendingSync ? 'Clearing pick...' : (leg.Selection ? `Draft: ${escapeHtml(leg.Selection)}` : 'No leg locked in yet')}</div>
         </div>
-        <div class="flex flex-col space-y-1.5 shrink-0">
-          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl ${pickBtnCls} text-xs font-black shadow transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[44px] px-3 py-2 rounded-xl ${pickBtnCls} text-xs font-black shadow transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
             ${isMe ? '🎯 Pick My Leg' : `Pick for ${escapeHtml(leg.Picker)}`}
           </button>
-          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="requestAiPick('${escapeHtml(leg.Picker)}', true)" class="min-h-[34px] px-3 py-1 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-[11px] font-bold transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+          <button type="button" ${pendingSync ? 'disabled' : ''} onclick="requestAiPick('${escapeHtml(leg.Picker)}', true)" class="min-h-[44px] px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold transition active:scale-95 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
             ✨ Pick For Me
           </button>
         </div>
@@ -864,11 +870,11 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
   const safeLegId = escapeHtml(String(leg.LegId || ''));
 
   const controls = isBuilding
-    ? `<div id="clearWrap-${safeLegId}" class="flex items-center space-x-2 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
-         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold">✏️ Change</button>
-         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="askClearPick('${safeLegId}', '${escapeHtml(leg.Picker)}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold">🗑️ Clear</button>
+    ? `<div id="clearWrap-${safeLegId}" class="grid grid-cols-2 gap-2 pt-1 ${pendingSync ? 'opacity-50 pointer-events-none' : ''}">
+         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="openSlateNavigator('${escapeHtml(leg.Picker)}')" class="min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 font-bold">✏️ Change</button>
+         <button type="button" ${pendingSync ? 'disabled' : ''} onclick="askClearPick('${safeLegId}', '${escapeHtml(leg.Picker)}')" class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs text-rose-300 font-bold">🗑️ Clear</button>
        </div>`
-    : `<div class="flex items-center space-x-2 tabular-nums">
+    : `<div class="flex items-center space-x-2 tabular-nums shrink-0">
          ${leg.LiveValue ? `<span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 font-mono font-semibold text-slate-300">${escapeHtml(leg.LiveValue)}</span>` : ''}
          ${leg.EventId ? `<span class="text-indigo-300 font-bold">📊 Game ›</span>` : ''}
        </div>`;
@@ -894,10 +900,15 @@ function renderFriendSlotCard(leg, parlay, isBuilding) {
           <div class="h-full ${barCls} transition-all duration-300" style="width: ${Math.min(100, Math.max(0, sw.progressPct || 0))}%"></div>
         </div>` : ''}
 
-      <div class="flex items-center justify-between gap-2 text-[11px]">
-        <span class="text-slate-300 font-medium">${pendingSync ? 'Syncing with Google Sheet...' : escapeHtml(sw.sweatLabel || '')}${!isBuilding && (st === 'LIVE' || st === 'PENDING') && sw.liveProbPct !== undefined ? ` <span class="text-indigo-300 font-mono font-bold tabular-nums">· ${sw.liveProbPct}%</span>` : ''}</span>
+      ${isBuilding ? `
+        <div class="text-[11px] text-slate-300 font-medium">${pendingSync ? 'Syncing with Google Sheet...' : escapeHtml(sw.sweatLabel || '')}</div>
         ${controls}
-      </div>
+      ` : `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-300 font-medium">${pendingSync ? 'Syncing with Google Sheet...' : escapeHtml(sw.sweatLabel || '')}${(st === 'LIVE' || st === 'PENDING') && sw.liveProbPct !== undefined ? ` <span class="text-indigo-300 font-mono font-bold tabular-nums">· ${sw.liveProbPct}%</span>` : ''}</span>
+          ${controls}
+        </div>
+      `}
     </div>`;
 }
 
@@ -905,8 +916,8 @@ function askClearPick(legId, pickerName) {
   const wrap = document.getElementById(`clearWrap-${legId}`);
   if (!wrap) return;
   wrap.innerHTML = `
-    <button type="button" onclick="renderSweatTab()" class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">Cancel</button>
-    <button type="button" onclick="confirmClearPick('${escapeHtml(legId)}', '${escapeHtml(pickerName)}', this)" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black">Yes, Clear</button>
+    <button type="button" onclick="renderSweatTab()" class="min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold">Cancel</button>
+    <button type="button" onclick="confirmClearPick('${escapeHtml(legId)}', '${escapeHtml(pickerName)}', this)" class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-black">Yes, Clear</button>
   `;
 }
 
@@ -922,13 +933,13 @@ function renderHistoryCard(p, defaultOpen) {
       </div>
       <span class="shrink-0 font-mono tabular-nums">${dot} ${formatOdds(l.Odds)}</span>`;
     return l.EventId
-      ? `<button type="button" onclick="openGameCenter('${l.EventId}', '${escapeHtml(l.Matchup || '')}')" class="w-full text-left flex justify-between items-center text-xs py-1.5 border-b border-slate-800/60 last:border-0 hover:bg-slate-800/40 rounded-lg px-1 transition">${rowInner}</button>`
-      : `<div class="flex justify-between items-center text-xs py-1.5 border-b border-slate-800/60 last:border-0 px-1">${rowInner}</div>`;
+      ? `<button type="button" onclick="openGameCenter('${l.EventId}', '${escapeHtml(l.Matchup || '')}')" class="w-full min-h-[44px] text-left flex justify-between items-center gap-2 text-xs py-2 border-b border-slate-800/60 last:border-0 hover:bg-slate-800/40 rounded-lg px-1 transition">${rowInner}</button>`
+      : `<div class="min-h-[40px] flex justify-between items-center gap-2 text-xs py-2 border-b border-slate-800/60 last:border-0 px-1">${rowInner}</div>`;
   }).join('');
 
   return `
     <details class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 group" ${defaultOpen ? 'open' : ''}>
-      <summary class="flex items-center justify-between cursor-pointer list-none">
+      <summary class="min-h-[44px] flex items-center justify-between gap-2 cursor-pointer list-none">
         <div class="flex items-center space-x-2.5 min-w-0">
           <span class="text-lg">${icon}</span>
           <div class="min-w-0">
@@ -1038,31 +1049,31 @@ function renderNavigator() {
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center space-x-2 min-w-0">
           <span class="text-[11px] font-bold uppercase text-slate-400 shrink-0">Picking for</span>
-          <select onchange="NAV_PICKER=this.value" aria-label="Select picker" class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-xs font-black text-emerald-300">
+          <select onchange="NAV_PICKER=this.value" aria-label="Select picker" class="min-h-[44px] bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-3 py-1.5 text-xs font-black text-emerald-300">
             ${players.map(p => `<option value="${escapeHtml(p)}" ${NAV_PICKER === p ? 'selected' : ''} class="bg-slate-900 text-white">${escapeHtml(p)}</option>`).join('')}
           </select>
         </div>
-        <div class="flex items-center space-x-1.5 shrink-0">
-          ${!isPlaced ? `<button type="button" onclick="requestAiPick(NAV_PICKER, true)" class="px-2.5 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold transition active:scale-95">✨ Pick For Me</button>` : ''}
-          <select onchange="changeNavWeek(this.value)" aria-label="Select NFL Week" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white shrink-0">
-            ${Array.from({ length: 18 }, (_, i) => i + 1).map(w => `<option value="${w}" ${Number(NAV_WEEK) === w ? 'selected' : ''}>Wk ${w}</option>`).join('')}
-          </select>
-        </div>
+        <select onchange="changeNavWeek(this.value)" aria-label="Select NFL Week" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white shrink-0">
+          ${Array.from({ length: 18 }, (_, i) => i + 1).map(w => `<option value="${w}" ${Number(NAV_WEEK) === w ? 'selected' : ''}>Wk ${w}</option>`).join('')}
+        </select>
       </div>
-      ${isPlaced ? `<div class="text-[11px] text-indigo-300 bg-indigo-950/40 border border-indigo-500/30 rounded-xl px-3 py-1.5">🔒 Active parlay is placed on DraftKings — browsing live lines &amp; stats.</div>` : ''}
-      <input id="slateSearchInput" type="text" value="${escapeHtml(NAV_GAME_SEARCH)}" oninput="NAV_GAME_SEARCH=this.value; updateSlateGamesList();" placeholder="Search team or matchup (e.g. KC, Lions, BUF)..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500">
+      ${!isPlaced ? `
+        <button type="button" onclick="requestAiPick(NAV_PICKER, true)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold flex items-center justify-center space-x-1.5 transition active:scale-[0.99]">
+          <span>✨</span><span>Pick For Me (Best Value > -200)</span>
+        </button>` : `<div class="text-[11px] text-indigo-300 bg-indigo-950/40 border border-indigo-500/30 rounded-xl px-3 py-2">🔒 Active parlay is placed on DraftKings — browsing live lines &amp; stats.</div>`}
+      <input id="slateSearchInput" type="text" value="${escapeHtml(NAV_GAME_SEARCH)}" oninput="NAV_GAME_SEARCH=this.value; updateSlateGamesList();" placeholder="Search team or matchup (e.g. KC, Lions, BUF)..." class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500">
     </div>
 
     <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5">
       ${filters.map(f => `
-        <button type="button" onclick="NAV_SLATE_FILTER='${f.id}'; renderNavigator();" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${NAV_SLATE_FILTER === f.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+        <button type="button" onclick="NAV_SLATE_FILTER='${f.id}'; renderNavigator();" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${NAV_SLATE_FILTER === f.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
           ${f.label}
         </button>`).join('')}
     </div>
 
-    <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+    <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
       <span>Tap any line to customize &amp; lock</span>
-      <button type="button" onclick="openSignalGuide('edge')" class="text-indigo-300 hover:text-indigo-200 font-bold flex items-center space-x-1">
+      <button type="button" onclick="openSignalGuide('edge')" class="min-h-[36px] px-2.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 font-bold flex items-center space-x-1 shrink-0">
         <span>ℹ️</span><span>What do badges mean?</span>
       </button>
     </div>
@@ -1189,7 +1200,7 @@ function renderDkGameCard(g) {
             <span class="font-mono font-black text-white">${g.home.score}</span>
           </div>
         </div>
-        <button type="button" onclick="openGameCenter('${g.eventId}', '${escapeHtml(g.shortName)}')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition">
+        <button type="button" onclick="openGameCenter('${g.eventId}', '${escapeHtml(g.shortName)}')" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1.5 transition">
           <span>📊</span><span>View Box Score &amp; Highlights</span>
         </button>
       </div>`;
@@ -1201,11 +1212,11 @@ function renderDkGameCard(g) {
       (!s.teamAbbr || s.teamAbbr === teamAbbr)
     );
     const ev = sigs.find(s => (s.kind === 'EV' || s.kind === 'MISPRICED') && typeof s.evPct === 'number');
-    if (ev) return `<div class="text-[9px] font-black text-emerald-300 leading-tight mt-0.5">⚡ +${ev.evPct}% Edge</div>`;
+    if (ev) return `<div class="text-[10px] font-black text-emerald-300 leading-tight mt-0.5 whitespace-nowrap">⚡ +${ev.evPct}%</div>`;
     const stm = sigs.find(s => s.kind === 'STEAM');
-    if (stm) return `<div class="text-[9px] font-black text-amber-300 leading-tight mt-0.5">📈 Line Move</div>`;
+    if (stm) return `<div class="text-[10px] font-black text-amber-300 leading-tight mt-0.5 whitespace-nowrap">📈 Move</div>`;
     const lv = sigs.find(s => s.kind === 'LOW_VIG');
-    if (lv) return `<div class="text-[9px] font-bold text-sky-300 leading-tight mt-0.5">Fair Odds</div>`;
+    if (lv) return `<div class="text-[10px] font-bold text-sky-300 leading-tight mt-0.5 whitespace-nowrap">Fair</div>`;
     return '';
   };
 
@@ -1221,54 +1232,54 @@ function renderDkGameCard(g) {
         <span class="font-mono text-[10px] text-emerald-400">${escapeHtml(o.provider || 'ESPN')}</span>
       </div>
 
-      <div class="grid grid-cols-12 gap-1.5 items-center text-xs tabular-nums">
-        <div class="col-span-5 text-[10px] font-bold uppercase text-slate-400">Matchup</div>
-        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-400">Spread</div>
-        <div class="col-span-3 text-center text-[10px] font-bold uppercase text-slate-400">Total</div>
-        <div class="col-span-2 text-center text-[10px] font-bold uppercase text-slate-400">ML</div>
+      <div class="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(64px,74px))] gap-1.5 items-stretch text-xs tabular-nums">
+        <div class="text-[10px] font-bold uppercase text-slate-400 flex items-end pb-0.5">Matchup</div>
+        <div class="text-center text-[10px] font-bold uppercase text-slate-400 flex items-end justify-center pb-0.5">Spread</div>
+        <div class="text-center text-[10px] font-bold uppercase text-slate-400 flex items-end justify-center pb-0.5">Total</div>
+        <div class="text-center text-[10px] font-bold uppercase text-slate-400 flex items-end justify-center pb-0.5">ML</div>
 
         <!-- Away Row -->
-        <div class="col-span-5 flex items-center space-x-2 min-w-0">
+        <div class="flex items-center space-x-2 min-w-0">
           ${g.away.logo ? `<img src="${g.away.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
           <div class="min-w-0">
             <div class="font-black text-white truncate">${escapeHtml(g.away.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.away.score}</span>` : ''}</div>
             <div class="text-[10px] text-slate-400 truncate">${escapeHtml(g.away.record || '')}</div>
           </div>
         </div>
-        <button type="button" ${!hasAwaySpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasAwaySpread ? 'opacity-40 cursor-not-allowed' : ''}">
-          <div class="font-bold text-white text-[11px]">${awaySpreadStr}</div>
+        <button type="button" ${!hasAwaySpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasAwaySpread ? 'opacity-40 cursor-not-allowed' : ''}">
+          <div class="font-bold text-white text-[11px] whitespace-nowrap">${awaySpreadStr}</div>
           <div class="text-[10px] font-mono text-emerald-400">${hasAwaySpread ? formatOdds(o.awaySpreadOdds ?? -110) : '—'}</div>
           ${hasAwaySpread ? getBtnBadge('SPREAD', g.away.abbr) : ''}
         </button>
-        <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="col-span-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
-          <div class="font-bold text-white text-[11px]">O ${ouStr}</div>
+        <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+          <div class="font-bold text-white text-[11px] whitespace-nowrap">O ${ouStr}</div>
           <div class="text-[10px] font-mono text-emerald-400">${hasTotal ? formatOdds(o.overOdds ?? -110) : '—'}</div>
           ${hasTotal ? getBtnBadge('TOTAL_OVER', '') : ''}
         </button>
-        <button type="button" ${!hasAwayMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasAwayMl ? 'opacity-40 cursor-not-allowed' : ''}">
+        <button type="button" ${!hasAwayMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasAwayMl ? 'opacity-40 cursor-not-allowed' : ''}">
           <div class="font-bold text-emerald-400 text-[11px] font-mono">${hasAwayMl ? formatOdds(o.awayMl) : '—'}</div>
           ${hasAwayMl ? getBtnBadge('ML', g.away.abbr) : ''}
         </button>
 
         <!-- Home Row -->
-        <div class="col-span-5 flex items-center space-x-2 min-w-0 pt-1">
+        <div class="flex items-center space-x-2 min-w-0 pt-1">
           ${g.home.logo ? `<img src="${g.home.logo}" alt="" class="w-5 h-5 object-contain shrink-0">` : ''}
           <div class="min-w-0">
             <div class="font-black text-white truncate">${escapeHtml(g.home.abbr)} ${g.state !== 'pre' ? `<span class="text-indigo-300 font-mono">${g.home.score}</span>` : ''}</div>
             <div class="text-[10px] text-slate-400 truncate">${escapeHtml(g.home.record || '')}</div>
           </div>
         </div>
-        <button type="button" ${!hasHomeSpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasHomeSpread ? 'opacity-40 cursor-not-allowed' : ''}">
-          <div class="font-bold text-white text-[11px]">${homeSpreadStr}</div>
+        <button type="button" ${!hasHomeSpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasHomeSpread ? 'opacity-40 cursor-not-allowed' : ''}">
+          <div class="font-bold text-white text-[11px] whitespace-nowrap">${homeSpreadStr}</div>
           <div class="text-[10px] font-mono text-emerald-400">${hasHomeSpread ? formatOdds(o.homeSpreadOdds ?? -110) : '—'}</div>
           ${hasHomeSpread ? getBtnBadge('SPREAD', g.home.abbr) : ''}
         </button>
-        <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="col-span-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
-          <div class="font-bold text-white text-[11px]">U ${ouStr}</div>
+        <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+          <div class="font-bold text-white text-[11px] whitespace-nowrap">U ${ouStr}</div>
           <div class="text-[10px] font-mono text-emerald-400">${hasTotal ? formatOdds(o.underOdds ?? -110) : '—'}</div>
           ${hasTotal ? getBtnBadge('TOTAL_UNDER', '') : ''}
         </button>
-        <button type="button" ${!hasHomeMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="col-span-2 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95 ${!hasHomeMl ? 'opacity-40 cursor-not-allowed' : ''}">
+        <button type="button" ${!hasHomeMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="min-h-[48px] px-1 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 flex flex-col items-center justify-center text-center transition active:scale-95 ${!hasHomeMl ? 'opacity-40 cursor-not-allowed' : ''}">
           <div class="font-bold text-emerald-400 text-[11px] font-mono">${hasHomeMl ? formatOdds(o.homeMl) : '—'}</div>
           ${hasHomeMl ? getBtnBadge('ML', g.home.abbr) : ''}
         </button>
@@ -1277,10 +1288,10 @@ function renderDkGameCard(g) {
       ${intelStrip}
 
       <div class="grid grid-cols-3 gap-1.5">
-        <button type="button" onclick="openGameHub('${g.eventId}')" class="col-span-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1 transition">
+        <button type="button" onclick="openGameHub('${g.eventId}')" class="col-span-2 min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center space-x-1 transition">
           <span>🔥</span><span>TDs, Props &amp; Alts →</span>
         </button>
-        <button type="button" onclick="openGameCenter('${g.eventId}', '${escapeHtml(g.shortName)}')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition">
+        <button type="button" onclick="openGameCenter('${g.eventId}', '${escapeHtml(g.shortName)}')" class="min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center space-x-1 transition">
           <span>📊</span><span>Stats</span>
         </button>
       </div>
@@ -1367,7 +1378,7 @@ function renderGameHub(body) {
 
   const tabs = [
     { id: 'LINES', label: 'Lines' },
-    { id: 'ATTD', label: 'Anytime TD' },
+    { id: 'ATTD', label: 'Any TD' },
     { id: 'PROPS', label: 'Props' },
     { id: 'CUSTOM', label: 'Custom' }
   ];
@@ -1395,16 +1406,16 @@ function renderGameHub(body) {
         (!s.teamAbbr || s.teamAbbr === teamAbbr)
       );
       if (!sig) return '';
-      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">⚡ +${sig.evPct}% Edge</span></div>`;
-      if (sig.kind === 'STEAM') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">📈 ${escapeHtml(sig.label)}</span></div>`;
-      if (sig.kind === 'LOW_VIG') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds</span></div>`;
+      if (sig.kind === 'EV' || sig.kind === 'MISPRICED') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">⚡ +${sig.evPct}% Edge</span></div>`;
+      if (sig.kind === 'STEAM') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">📈 ${escapeHtml(sig.label)}</span></div>`;
+      if (sig.kind === 'LOW_VIG') return `<div class="mt-1 text-left"><span class="inline-block px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">Fair Odds</span></div>`;
       return '';
     };
 
     let altSectionHtml = '';
     if (altsLoading) {
       altSectionHtml = `
-        <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-amber-300 flex items-center justify-center space-x-2 opacity-80 cursor-wait">
+        <button type="button" disabled class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-bold text-amber-300 flex items-center justify-center space-x-2 opacity-80 cursor-wait">
           <span class="w-3.5 h-3.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span>
           <span>Loading Live Alt Spreads &amp; Totals...</span>
         </button>`;
@@ -1412,7 +1423,7 @@ function renderGameHub(body) {
       altSectionHtml = `
         <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-3 text-center space-y-2 text-xs">
           <div class="text-rose-300 font-bold">${escapeHtml(altsErr)}</div>
-          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Retry</button>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Retry</button>
         </div>`;
     } else if (altsLoaded && !altItems.length) {
       const emptyReason = altsData.creditFloorHit
@@ -1421,20 +1432,20 @@ function renderGameHub(body) {
           ? 'DraftKings alt lines aren\'t linked for this matchup yet — tap any main line above to set a custom alt line in the Slip Drawer.'
           : 'No live DraftKings alt spreads or totals posted for this matchup right now — tap any main line above to customize in the Slip Drawer.');
       altSectionHtml = `
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-center space-y-2 text-xs">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-center space-y-2.5 text-xs">
           <div class="text-slate-300 leading-relaxed">${emptyReason}</div>
-          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">↻ Refresh Alt Lines</button>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">↻ Refresh Alt Lines</button>
         </div>`;
     } else if (altItems.length) {
       altSectionHtml = `
         <div class="flex items-center justify-between pt-1">
           <span class="text-[11px] font-bold uppercase text-amber-300">⚡ Live Alt Lines</span>
-          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="text-[11px] font-bold text-slate-400 hover:text-white">↻ Refresh</button>
+          <button type="button" onclick="fetchGameCategoryProps('alts', true)" class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white bg-slate-800/70">↻ Refresh</button>
         </div>
         ${renderAltLinesPreview(g, altItems)}`;
     } else {
       altSectionHtml = `
-        <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition active:scale-[0.99]">
+        <button type="button" onclick="fetchGameCategoryProps('alts')" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition active:scale-[0.99]">
           ⚡ Load Live Alt Spreads &amp; Totals
         </button>`;
     }
@@ -1445,14 +1456,14 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Point Spread</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" ${!hasAwaySpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwaySpread ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasAwaySpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.away.abbr}', '${o.awaySpread ?? ''}', ${o.awaySpreadOdds ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwaySpread ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">${g.away.abbr} ${hasAwaySpread ? (o.awaySpread > 0 ? '+' + o.awaySpread : o.awaySpread) : '—'}</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasAwaySpread ? formatOdds(o.awaySpreadOdds ?? -110) : '—'}</span>
               </div>
               ${hasAwaySpread ? hubLineTag('SPREAD', g.away.abbr) : ''}
             </button>
-            <button type="button" ${!hasHomeSpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeSpread ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasHomeSpread ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'SPREAD', '${g.home.abbr}', '${o.homeSpread ?? ''}', ${o.homeSpreadOdds ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeSpread ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">${g.home.abbr} ${hasHomeSpread ? (o.homeSpread > 0 ? '+' + o.homeSpread : o.homeSpread) : '—'}</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasHomeSpread ? formatOdds(o.homeSpreadOdds ?? -110) : '—'}</span>
@@ -1465,14 +1476,14 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Game Total (O/U ${o.overUnder ?? '—'})</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${o.overUnder ?? ''}', ${o.overOdds ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">O ${hasTotal ? o.overUnder : '—'}</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasTotal ? formatOdds(o.overOdds ?? -110) : '—'}</span>
               </div>
               ${hasTotal ? hubLineTag('TOTAL_OVER', '') : ''}
             </button>
-            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasTotal ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${o.overUnder ?? ''}', ${o.underOdds ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasTotal ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">U ${hasTotal ? o.overUnder : '—'}</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasTotal ? formatOdds(o.underOdds ?? -110) : '—'}</span>
@@ -1485,14 +1496,14 @@ function renderGameHub(body) {
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase text-slate-400">Moneyline</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" ${!hasAwayMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwayMl ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasAwayMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.away.abbr}', '', ${o.awayMl ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasAwayMl ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">${g.away.abbr} ML</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasAwayMl ? formatOdds(o.awayMl) : '—'}</span>
               </div>
               ${hasAwayMl ? hubLineTag('ML', g.away.abbr) : ''}
             </button>
-            <button type="button" ${!hasHomeMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeMl ? 'opacity-40 cursor-not-allowed' : ''}">
+            <button type="button" ${!hasHomeMl ? 'disabled' : ''} onclick="pickGameLine('${g.eventId}', 'ML', '${g.home.abbr}', '', ${o.homeMl ?? -110})" class="min-h-[52px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 text-left transition ${!hasHomeMl ? 'opacity-40 cursor-not-allowed' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-black text-white">${g.home.abbr} ML</span>
                 <span class="text-emerald-400 font-mono font-bold shrink-0">${hasHomeMl ? formatOdds(o.homeMl) : '—'}</span>
@@ -1506,7 +1517,7 @@ function renderGameHub(body) {
       </div>`;
   } else if (NAV_GAME_TAB === 'ATTD') {
     tabContent = `
-      <input id="propSearchInput" type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; updateGameHubList();" placeholder="Search player for Anytime TD..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500">
+      <input id="propSearchInput" type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; updateGameHubList();" placeholder="Search player for Anytime TD..." class="w-full min-h-[44px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500">
       <div id="gameHubListContainer" class="space-y-2"></div>`;
   } else if (NAV_GAME_TAB === 'PROPS') {
     const cats = [
@@ -1517,24 +1528,24 @@ function renderGameHub(body) {
     tabContent = `
       <div class="flex space-x-1.5">
         ${cats.map(c => `
-          <button type="button" onclick="switchPropCategory('${c.id}')" class="flex-1 py-2.5 rounded-xl text-xs font-bold transition ${NAV_PROP_CAT === c.id ? 'bg-indigo-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+          <button type="button" onclick="switchPropCategory('${c.id}')" class="flex-1 min-h-[44px] py-2.5 rounded-xl text-xs font-bold transition ${NAV_PROP_CAT === c.id ? 'bg-indigo-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
             ${c.label}
           </button>`).join('')}
       </div>
-      <input id="propSearchInput" type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; updateGameHubList();" placeholder="Search player props..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500">
+      <input id="propSearchInput" type="text" value="${escapeHtml(NAV_SEARCH)}" oninput="NAV_SEARCH=this.value; updateGameHubList();" placeholder="Search player props..." class="w-full min-h-[44px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500">
       <div id="gameHubListContainer" class="space-y-3"></div>`;
   } else {
     tabContent = renderCustomLegBuilder(g);
   }
 
   body.innerHTML = `
-    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-2.5">
-      <button type="button" onclick="NAV_SELECTED_GAME=null; renderNavigator();" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 py-1">← All Week ${NAV_WEEK} Games</button>
-      <span class="text-xs font-black text-white">${escapeHtml(g.shortName)}</span>
+    <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl px-3.5 py-1.5">
+      <button type="button" onclick="NAV_SELECTED_GAME=null; renderNavigator();" class="min-h-[44px] px-2 -ml-2 flex items-center text-xs font-bold text-indigo-400 hover:text-indigo-300 shrink-0">← All Wk ${NAV_WEEK}</button>
+      <span class="text-xs font-black text-white truncate min-w-0">${escapeHtml(g.shortName)}</span>
     </div>
     <div class="grid grid-cols-4 gap-1.5">
       ${tabs.map(t => `
-        <button type="button" onclick="switchGameHubTab('${t.id}')" class="py-2.5 px-1 rounded-xl text-xs font-bold transition ${NAV_GAME_TAB === t.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
+        <button type="button" onclick="switchGameHubTab('${t.id}')" class="min-h-[44px] py-2.5 px-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${NAV_GAME_TAB === t.id ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400'}">
           ${t.label}
         </button>`).join('')}
     </div>
@@ -1576,53 +1587,64 @@ function updateGameHubList() {
   const q = String(NAV_SEARCH || '').toLowerCase();
   if (NAV_GAME_TAB === 'ATTD') {
     const items = (cacheObj.items || []).filter(i => !q || i.playerName.toLowerCase().includes(q));
-    const guideBar = items.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
-    container.innerHTML = items.length ? guideBar + items.map(i => `
-      <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-3 text-xs transition tabular-nums gap-2">
-        <span class="font-bold text-white truncate">${escapeHtml(i.playerName)} <span class="text-slate-400 font-normal">Anytime TD</span>
-          ${i.injuryStatus ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">⚠️ ${escapeHtml(i.injuryStatus)}</span>` : ''}
-          ${i.beneficiaryNote ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 More Volume · ${escapeHtml(i.beneficiaryNote)}</span>` : ''}
-        </span>
-        <span class="font-mono font-black text-emerald-400 shrink-0">${formatOdds(i.odds)}</span>
-      </button>`).join('') : '<div class="text-xs text-slate-400 text-center py-4">No Anytime TD markets returned for this game yet.</div>';
+    const guideBar = items.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="min-h-[36px] px-2.5 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
+    container.innerHTML = items.length ? guideBar + items.map(i => {
+      const hasBadges = Boolean(i.injuryStatus || i.beneficiaryNote);
+      return `
+      <button type="button" onclick="openSlipFromProp(${JSON.stringify(i).replace(/"/g, '&quot;')})" class="w-full min-h-[48px] flex flex-col items-stretch space-y-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl px-3.5 py-3 text-left text-xs transition tabular-nums">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-white truncate min-w-0">${escapeHtml(i.playerName)} <span class="text-slate-400 font-normal">· Anytime TD</span></span>
+          <span class="font-mono font-black text-emerald-400 shrink-0">${formatOdds(i.odds)}</span>
+        </div>
+        ${hasBadges ? `
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            ${i.injuryStatus ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-black">⚠️ ${escapeHtml(i.injuryStatus)}</span>` : ''}
+            ${i.beneficiaryNote ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">🤝 More Volume · ${escapeHtml(i.beneficiaryNote)}</span>` : ''}
+          </div>` : ''}
+      </button>`;
+    }).join('') : '<div class="text-xs text-slate-400 text-center py-4">No Anytime TD markets returned for this game yet.</div>';
     return;
   }
 
   const rawItems = (cacheObj.items || []).filter(i => !q || i.playerName.toLowerCase().includes(q));
   const grouped = groupPropsByStatAndPlayer(rawItems);
-  const propGuideBar = grouped.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
+  const propGuideBar = grouped.length ? `<div class="flex justify-end px-1"><button type="button" onclick="openSignalGuide('props')" class="min-h-[36px] px-2.5 rounded-lg bg-indigo-500/10 text-[11px] font-bold text-indigo-300 hover:text-indigo-200">ℹ️ Badge key</button></div>` : '';
   container.innerHTML = grouped.length ? propGuideBar + grouped.map(sec => `
     <div class="space-y-2">
       <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">${escapeHtml(sec.statLabel)}</div>
       ${sec.rows.map(r => {
         const metaItem = r.over || r.under || {};
         const injBadge = metaItem.injuryStatus
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">⚠️ ${escapeHtml(metaItem.injuryStatus)}</span>`
+          ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black">⚠️ ${escapeHtml(metaItem.injuryStatus)}</span>`
           : '';
         const benBadge = metaItem.beneficiaryNote
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">🤝 More Volume</span>`
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">🤝 More Volume</span>`
           : '';
         const vigBadge = metaItem.lowVig && metaItem.vigPct !== null && metaItem.vigPct !== undefined
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-bold">Fair Odds (${metaItem.vigPct}% fee)</span>`
+          ? `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">Fair Odds (${metaItem.vigPct}% fee)</span>`
           : '';
+        const badgesHtml = [injBadge, vigBadge, benBadge].filter(Boolean).join('');
         return `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 tabular-nums">
-          <div class="min-w-0">
-            <div class="font-bold text-xs text-white truncate">${escapeHtml(r.playerName)}${injBadge}</div>
-            <div class="text-[11px] text-slate-400">O/U ${r.line} ${escapeHtml(r.statLabel)}${vigBadge}${benBadge}</div>
-            ${metaItem.beneficiaryNote ? `<div class="text-[10px] text-emerald-300/90 truncate">🤝 ${escapeHtml(metaItem.beneficiaryNote)}</div>` : ''}
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2.5 tabular-nums">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm text-white truncate min-w-0">${escapeHtml(r.playerName)}</div>
+              <div class="text-xs text-slate-400 font-semibold shrink-0">O/U ${r.line} ${escapeHtml(r.statLabel)}</div>
+            </div>
+            ${badgesHtml ? `<div class="flex flex-wrap gap-1.5">${badgesHtml}</div>` : ''}
+            ${metaItem.beneficiaryNote ? `<div class="text-[11px] text-emerald-300/90 leading-snug">🤝 ${escapeHtml(metaItem.beneficiaryNote)}</div>` : ''}
           </div>
-          <div class="grid grid-cols-2 gap-1.5 shrink-0 w-40">
+          <div class="grid grid-cols-2 gap-2">
             ${r.over ? `
-              <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.over).replace(/"/g, '&quot;')})" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center transition active:scale-95">
-                <div class="text-[10px] font-bold text-white">O ${r.line}</div>
-                <div class="text-[10px] font-mono font-bold text-emerald-400">${formatOdds(r.over.odds)}</div>
-              </button>` : '<div class="py-1.5 px-2 rounded-lg bg-slate-950/40 border border-slate-800/50 text-center text-[10px] text-slate-600 flex items-center justify-center">—</div>'}
+              <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.over).replace(/"/g, '&quot;')})" class="min-h-[44px] py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 flex items-center justify-between gap-2 transition active:scale-95">
+                <span class="text-xs font-bold text-white">O ${r.line}</span>
+                <span class="text-xs font-mono font-bold text-emerald-400">${formatOdds(r.over.odds)}</span>
+              </button>` : '<div class="min-h-[44px] py-2 px-3 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-xs text-slate-600 flex items-center justify-center">—</div>'}
             ${r.under ? `
-              <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.under).replace(/"/g, '&quot;')})" class="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center transition active:scale-95">
-                <div class="text-[10px] font-bold text-white">U ${r.line}</div>
-                <div class="text-[10px] font-mono font-bold text-emerald-400">${formatOdds(r.under.odds)}</div>
-              </button>` : '<div class="py-1.5 px-2 rounded-lg bg-slate-950/40 border border-slate-800/50 text-center text-[10px] text-slate-600 flex items-center justify-center">—</div>'}
+              <button type="button" onclick="openSlipFromProp(${JSON.stringify(r.under).replace(/"/g, '&quot;')})" class="min-h-[44px] py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 flex items-center justify-between gap-2 transition active:scale-95">
+                <span class="text-xs font-bold text-white">U ${r.line}</span>
+                <span class="text-xs font-mono font-bold text-emerald-400">${formatOdds(r.under.odds)}</span>
+              </button>` : '<div class="min-h-[44px] py-2 px-3 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-xs text-slate-600 flex items-center justify-center">—</div>'}
           </div>
         </div>`;
       }).join('')}
@@ -1670,14 +1692,17 @@ function renderAltLinesPreview(g, altItems) {
   const totalsAll = (altItems || []).filter(a => a.marketKey === 'alternate_totals');
 
   const controls = `
-    <div class="flex items-center justify-between gap-2 pt-1">
-      <div class="grid grid-cols-2 bg-slate-950 border border-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
-        <button type="button" onclick="NAV_ALT_TAB='SPREAD'; renderNavigator();" class="px-3 py-1 rounded-lg transition ${NAV_ALT_TAB === 'SPREAD' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Spreads (${spreadsAll.length})</button>
-        <button type="button" onclick="NAV_ALT_TAB='TOTAL'; renderNavigator();" class="px-3 py-1 rounded-lg transition ${NAV_ALT_TAB === 'TOTAL' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Totals (${totalsAll.length})</button>
+    <div class="space-y-2 pt-1">
+      <div class="grid grid-cols-2 bg-slate-950 border border-slate-800 rounded-xl p-1 text-xs font-bold">
+        <button type="button" onclick="NAV_ALT_TAB='SPREAD'; renderNavigator();" class="min-h-[40px] px-2 rounded-lg transition ${NAV_ALT_TAB === 'SPREAD' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Spreads (${spreadsAll.length})</button>
+        <button type="button" onclick="NAV_ALT_TAB='TOTAL'; renderNavigator();" class="min-h-[40px] px-2 rounded-lg transition ${NAV_ALT_TAB === 'TOTAL' ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400'}">Alt Totals (${totalsAll.length})</button>
       </div>
-      <button type="button" onclick="NAV_ALT_SHOW_ALL=!NAV_ALT_SHOW_ALL; renderNavigator();" class="px-2.5 py-1 rounded-xl border text-[10px] font-bold transition ${NAV_ALT_SHOW_ALL ? 'bg-indigo-600/25 border-indigo-500/40 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">
-        ${NAV_ALT_SHOW_ALL ? 'Showing All' : 'Playable Only'}
-      </button>
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <span class="text-slate-400">${NAV_ALT_SHOW_ALL ? 'Showing all alt lines' : 'Playable range (-450 to +500)'}</span>
+        <button type="button" onclick="NAV_ALT_SHOW_ALL=!NAV_ALT_SHOW_ALL; renderNavigator();" class="min-h-[36px] px-3 rounded-xl border text-[11px] font-bold transition ${NAV_ALT_SHOW_ALL ? 'bg-indigo-600/25 border-indigo-500/40 text-indigo-200' : 'bg-slate-950 border-slate-800 text-slate-300'}">
+          ${NAV_ALT_SHOW_ALL ? 'Playable Only' : 'Show All'}
+        </button>
+      </div>
     </div>`;
 
   if (NAV_ALT_TAB === 'TOTAL') {
@@ -1697,17 +1722,17 @@ function renderAltLinesPreview(g, altItems) {
       ${controls}
       <div class="space-y-1.5 pt-1">
         ${rows.length ? rows.map(r => `
-          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="grid grid-cols-2 gap-2 text-xs">
             ${r.over ? `
-              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${r.point}', ${r.over.odds})" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
+              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_OVER', '', '${r.point}', ${r.over.odds})" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
                 <span class="font-bold text-white">O ${r.point}</span>
                 <span class="font-mono font-bold text-emerald-400">${formatOdds(r.over.odds)}</span>
-              </button>` : '<div class="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600">—</div>'}
+              </button>` : '<div class="min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600 flex items-center justify-center">—</div>'}
             ${r.under ? `
-              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${r.point}', ${r.under.odds})" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
+              <button type="button" onclick="pickGameLine('${g.eventId}', 'TOTAL_UNDER', '', '${r.point}', ${r.under.odds})" class="min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1">
                 <span class="font-bold text-white">U ${r.point}</span>
                 <span class="font-mono font-bold text-emerald-400">${formatOdds(r.under.odds)}</span>
-              </button>` : '<div class="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600">—</div>'}
+              </button>` : '<div class="min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-950/40 border border-slate-800/50 text-center text-slate-600 flex items-center justify-center">—</div>'}
           </div>`).join('') : '<div class="text-xs text-slate-400 text-center py-3">No alt totals returned for this matchup.</div>'}
       </div>`;
   }
@@ -1731,7 +1756,7 @@ function renderAltLinesPreview(g, altItems) {
   }
 
   const renderSpreadBtn = (a, abbr) => `
-    <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${abbr}', '${a.point}', ${a.odds})" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1 text-[11px]">
+    <button type="button" onclick="pickGameLine('${g.eventId}', 'SPREAD', '${abbr}', '${a.point}', ${a.odds})" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500 flex items-center justify-between gap-1 text-xs">
       <span class="font-bold text-white">${escapeHtml(abbr)} ${a.point > 0 ? '+' + a.point : a.point}</span>
       <span class="font-mono font-bold text-emerald-400">${formatOdds(a.odds)}</span>
     </button>`;
@@ -1755,10 +1780,10 @@ function renderCustomLegBuilder(g) {
   return `
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
       <div class="font-bold text-slate-300">Custom / Exotic Leg (${escapeHtml(g.shortName)})</div>
-      <input id="custSel" type="text" placeholder="e.g. Jahmyr Gibbs 1st TD Scorer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+      <input id="custSel" type="text" placeholder="e.g. Jahmyr Gibbs 1st TD Scorer" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
       <div class="grid grid-cols-2 gap-2">
-        <input id="custOdds" type="number" value="120" placeholder="Odds (e.g. +450)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
-        <button type="button" onclick="submitCustomSlip('${g.eventId}', '${escapeHtml(g.shortName)}')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-white">Customize &amp; Lock</button>
+        <input id="custOdds" type="number" value="120" placeholder="Odds (e.g. +450)" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono">
+        <button type="button" onclick="submitCustomSlip('${g.eventId}', '${escapeHtml(g.shortName)}')" class="min-h-[44px] py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-white">Customize &amp; Lock</button>
       </div>
     </div>`;
 }
@@ -2125,15 +2150,15 @@ function renderSweatCorrelationBanner(active, orderedLegs) {
   const extra = warnings.slice(1);
 
   if (!extra.length) {
-    return `<div class="rounded-2xl border px-3.5 py-2 text-[11px] font-bold flex items-center justify-between gap-2 ${cls}"><div class="flex items-center space-x-2 min-w-0"><span>${icon}</span><span>${escapeHtml(top.message)}</span></div><button type="button" onclick="event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] shrink-0">ℹ️</button></div>`;
+    return `<div class="rounded-2xl border px-3.5 py-2.5 text-[11px] font-bold flex items-center justify-between gap-2.5 ${cls}"><div class="flex items-start space-x-2 min-w-0 leading-snug"><span class="shrink-0">${icon}</span><span>${escapeHtml(top.message)}</span></div><button type="button" onclick="event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="min-h-[34px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold shrink-0">ℹ️</button></div>`;
   }
   return `
-    <details class="rounded-2xl border px-3.5 py-2 text-[11px] ${cls}">
-      <summary class="cursor-pointer list-none font-bold flex items-center justify-between gap-2">
-        <span class="truncate">${icon} ${escapeHtml(top.message)}</span>
+    <details class="rounded-2xl border px-3.5 py-2.5 text-[11px] ${cls}">
+      <summary class="cursor-pointer list-none font-bold flex items-center justify-between gap-2.5 min-h-[36px]">
+        <span class="leading-snug min-w-0">${icon} ${escapeHtml(top.message)}</span>
         <span class="flex items-center space-x-1.5 shrink-0">
           <span class="text-[10px] opacity-80">+${extra.length} more</span>
-          <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px]">ℹ️</button>
+          <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openSignalGuide('correlation')" aria-label="What does this mean?" class="min-h-[34px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">ℹ️</button>
         </span>
       </summary>
       <div class="mt-1.5 pt-1.5 border-t border-white/10 space-y-1">
@@ -2180,11 +2205,11 @@ function renderGameIntelStrip(g, compact) {
     }
     if (keyOut.length) {
       const injTxt = keyOut.slice(0, 2).map(i => `${i.team || ''} ${i.name.split(' ').pop()} (${i.status === 'Injured Reserve' ? 'IR' : (i.status === 'Questionable' ? 'Q' : i.status)})`).join(', ');
-      pills.push(`<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 font-bold truncate max-w-[200px]">🏥 ${escapeHtml(injTxt)}${keyOut.length > 2 ? ' +' + (keyOut.length - 2) : ''}</span>`);
+      pills.push(`<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-bold max-w-full">🏥 ${escapeHtml(injTxt)}${keyOut.length > 2 ? ' +' + (keyOut.length - 2) : ''}</span>`);
     }
     if (!pills.length) return '';
-    pills.push(`<button type="button" onclick="event.stopPropagation(); openSignalGuide('intel')" aria-label="What do these badges mean?" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">?</button>`);
-    return `<div class="flex flex-wrap items-center gap-1 text-[10px]">${pills.join('')}</div>`;
+    pills.push(`<button type="button" onclick="event.stopPropagation(); openSignalGuide('intel')" aria-label="What do these badges mean?" class="min-h-[28px] px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">ℹ️ Guide</button>`);
+    return `<div class="flex flex-wrap items-center gap-1.5 text-[11px]">${pills.join('')}</div>`;
   }
 
   const homePct = pred && typeof pred.homeWinProb === 'number' ? Math.round(pred.homeWinProb * 100) : null;
@@ -2198,12 +2223,10 @@ function renderGameIntelStrip(g, compact) {
   return `
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5 text-xs">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center space-x-2">
-          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-300">🧠 Matchup Intel</span>
-          <button type="button" onclick="openSignalGuide('intel')" class="text-[10px] text-indigo-300 hover:text-indigo-200 font-bold underline decoration-dotted">What's this?</button>
-        </div>
-        ${wx ? `<span class="text-[10px] text-slate-400">${wx.indoor ? '🏟️ Dome' : `🌤️ ${escapeHtml(wx.display || '')}${wx.temp !== null ? ' ' + wx.temp + '°F' : ''}${typeof wx.wind === 'number' ? ' · 💨 ' + Math.round(wx.wind) + ' mph' : ''}`}</span>` : ''}
+        <span class="text-[11px] font-black uppercase tracking-wider text-indigo-300">🧠 Matchup Intel</span>
+        <button type="button" onclick="openSignalGuide('intel')" class="min-h-[32px] px-2.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-[11px] text-indigo-300 font-bold shrink-0">ℹ️ Guide</button>
       </div>
+      ${wx ? `<div class="text-[11px] text-slate-400">${wx.indoor ? '🏟️ Dome' : `🌤️ ${escapeHtml(wx.display || '')}${wx.temp !== null ? ' ' + wx.temp + '°F' : ''}${typeof wx.wind === 'number' ? ' · 💨 ' + Math.round(wx.wind) + ' mph' : ''}`}</div>` : ''}
       ${homePct !== null ? `
         <div class="space-y-1">
           <div class="flex justify-between text-[10px] font-bold text-slate-300">
@@ -2217,14 +2240,14 @@ function renderGameIntelStrip(g, compact) {
           </div>
         </div>` : ''}
       ${l5 && (l5.away || l5.home) ? `
-        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+        <div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono">
           <span>${escapeHtml(g.away?.abbr || '')} Last 5: ${escapeHtml(l5.away?.record || '—')} (${escapeHtml(l5.away?.form || '')})</span>
           <span>${escapeHtml(g.home?.abbr || '')} Last 5: ${escapeHtml(l5.home?.record || '—')} (${escapeHtml(l5.home?.form || '')})</span>
         </div>` : ''}
       ${sigPills ? `<div class="flex flex-wrap gap-1.5">${sigPills}</div>` : ''}
       ${keyOut.length ? `
         <details class="text-[11px] text-rose-200 bg-rose-950/25 border border-rose-500/20 rounded-xl px-2.5 py-1.5 group">
-          <summary class="cursor-pointer list-none flex items-center justify-between gap-2">
+          <summary class="cursor-pointer list-none min-h-[36px] flex items-center justify-between gap-2">
             <span class="truncate"><span class="font-bold">🏥 Key Injuries (${keyOut.length}):</span> ${escapeHtml(keyOut.slice(0, 2).map(i => `${i.team} ${i.name.split(' ').pop()} (${i.status === 'Injured Reserve' ? 'IR' : (i.status === 'Questionable' ? 'Q' : i.status)})`).join(', '))}${keyOut.length > 2 ? ' +' + (keyOut.length - 2) : ''}</span>
             <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </summary>
@@ -2346,7 +2369,7 @@ function renderSlipBody() {
       aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">${escapeHtml(formatSignalLabelPlain(ai.edgeSummary))}</span>`);
     }
     if (ai.vigPct !== null && ai.vigPct !== undefined) {
-      const vigLabel = ai.vigPct <= 4.5 ? `Fair Odds (${ai.vigPct}% fee)` : `Book Fee ${ai.vigPct}%`;
+      const vigLabel = ai.vigPct <= 3.8 ? `Fair Odds (${ai.vigPct}% fee)` : `Book Fee ${ai.vigPct}%`;
       aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">${vigLabel}</span>`);
     }
     if (ai.injuryContext) {
@@ -2355,10 +2378,10 @@ function renderSlipBody() {
   }
 
   const corrBannerHtml = slipCorr.warnings.length ? `
-    <div class="rounded-2xl border p-3 space-y-1 text-xs ${slipCorr.hasHigh ? 'bg-rose-950/45 border-rose-500/45 text-rose-200' : (slipCorr.hasMedium ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-indigo-950/35 border-indigo-500/35 text-indigo-200')}">
+    <div class="rounded-2xl border p-3 space-y-1.5 text-xs ${slipCorr.hasHigh ? 'bg-rose-950/45 border-rose-500/45 text-rose-200' : (slipCorr.hasMedium ? 'bg-amber-950/35 border-amber-500/40 text-amber-200' : 'bg-indigo-950/35 border-indigo-500/35 text-indigo-200')}">
       <div class="flex items-center justify-between gap-2 font-black text-[11px] uppercase tracking-wider">
         <span>${slipCorr.hasHigh ? '⚠️ Parlay Conflict / Injury Warning' : (slipCorr.hasMedium ? '⚠️ Parlay Correlation Note' : '🔗 Same-Game Parlay Link')}</span>
-        <button type="button" onclick="openSignalGuide('correlation')" class="text-[10px] underline decoration-dotted normal-case font-bold">Why?</button>
+        <button type="button" onclick="openSignalGuide('correlation')" class="min-h-[32px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] normal-case font-bold shrink-0">Why?</button>
       </div>
       ${slipCorr.warnings.map(w => `<div class="text-[11px] leading-snug">• ${escapeHtml(w.message)}</div>`).join('')}
     </div>` : '';
@@ -2366,12 +2389,12 @@ function renderSlipBody() {
   document.getElementById('slipBody').innerHTML = `
     ${ai ? `
       <div class="bg-gradient-to-br from-violet-950/50 to-indigo-950/40 border border-violet-500/40 rounded-2xl p-3.5 space-y-2">
-        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider">
           <div class="flex items-center space-x-1.5">
             <span class="text-violet-300">✨ AI Best Value Pick</span>
-            <button type="button" onclick="openSignalGuide('ai')" aria-label="How AI Pick For Me works" class="text-[10px] text-violet-300 underline decoration-dotted normal-case font-bold">?</button>
+            <button type="button" onclick="openSignalGuide('ai')" aria-label="How AI Pick For Me works" class="min-h-[32px] px-2 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 text-[11px] text-violet-200 normal-case font-bold">?</button>
           </div>
-          <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">${escapeHtml(ai.confidence)}</span>
+          <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30 shrink-0">${escapeHtml(ai.confidence)}</span>
         </div>
         <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(ai.rationale)}</p>
         ${aiChips.length ? `<div class="flex flex-wrap gap-1.5 text-[10px]">${aiChips.join('')}</div>` : ''}
@@ -2388,8 +2411,8 @@ function renderSlipBody() {
           <span class="text-xs font-bold text-slate-400">Edit Line / Spread / Total</span>
           ${canToggleDir ? `
             <div class="grid grid-cols-2 bg-slate-900 border border-slate-700 rounded-xl p-0.5 text-[11px] font-bold">
-              <button type="button" onclick="setSlipDirection('OVER')" class="px-3 py-1 rounded-lg transition ${d.Direction !== 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Over</button>
-              <button type="button" onclick="setSlipDirection('UNDER')" class="px-3 py-1 rounded-lg transition ${d.Direction === 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Under</button>
+              <button type="button" onclick="setSlipDirection('OVER')" class="min-h-[40px] px-3 py-1 rounded-lg transition ${d.Direction !== 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Over</button>
+              <button type="button" onclick="setSlipDirection('UNDER')" class="min-h-[40px] px-3 py-1 rounded-lg transition ${d.Direction === 'UNDER' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Under</button>
             </div>` : ''}
         </div>
         <div class="flex items-center space-x-2">
@@ -2401,7 +2424,7 @@ function renderSlipBody() {
 
     <div class="text-xs">
       <label class="block text-slate-400 font-semibold mb-1">${lineMoved ? 'Est. Alt Odds (editable)' : 'DraftKings Odds'}</label>
-      <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="onSlipOddsInput(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
+      <input id="slipOddsInput" type="number" value="${d.Odds}" oninput="onSlipOddsInput(this.value)" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-emerald-400 font-mono font-bold">
     </div>
 
     ${corrBannerHtml}
@@ -2410,17 +2433,17 @@ function renderSlipBody() {
       🚫 AI Picks must have odds &gt; -200 (-200, -210, etc. are blocked). Adjust line/odds or try another pick.
     </div>
 
-    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs tabular-nums">
+    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
       <span class="text-indigo-200 font-semibold">Parlay Preview</span>
       <span id="slipImpact" class="font-mono font-black text-white">${formatOdds(impact.odds)} · $${impact.stake} → $${impact.payout}</span>
     </div>
 
     <div id="slipLockWrap" class="space-y-2">
       ${ai ? `
-        <button type="button" onclick="requestAiPick('${escapeHtml(d.Picker)}', false)" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-violet-200 transition active:scale-[0.99]">
+        <button type="button" onclick="requestAiPick('${escapeHtml(d.Picker)}', false)" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-violet-200 transition active:scale-[0.99]">
           🔄 Try Another Pick
         </button>` : ''}
-      <button id="slipLockBtn" type="button" ${aiOddsBlocked ? 'disabled' : ''} onclick="askLockConfirm()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99] ${aiOddsBlocked ? 'opacity-40 cursor-not-allowed' : ''}">
+      <button id="slipLockBtn" type="button" ${aiOddsBlocked ? 'disabled' : ''} onclick="askLockConfirm()" class="w-full min-h-[48px] py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-black text-sm text-white shadow-lg transition active:scale-[0.99] ${aiOddsBlocked ? 'opacity-40 cursor-not-allowed' : ''}">
         🔒 Lock In ${escapeHtml(d.Picker)}'s Pick
       </button>
     </div>
@@ -2440,8 +2463,8 @@ function askLockConfirm() {
         Lock in <span class="text-white">${escapeHtml(d.Selection)} (${formatOdds(d.Odds)})</span> for ${escapeHtml(d.Picker)}?
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="renderSlipBody()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Cancel</button>
-        <button type="button" onclick="confirmLockLeg(this)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Confirm Lock In</button>
+        <button type="button" onclick="renderSlipBody()" class="min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="confirmLockLeg(this)" class="min-h-[44px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Confirm Lock In</button>
       </div>
     </div>`;
   wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2617,7 +2640,7 @@ function openConfirmDkModal(parlayId) {
         <input id="dkOdds" type="number" value="${p.CombinedOdds}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-indigo-300 font-mono">
       </div>
     </div>
-    <button type="button" onclick="submitConfirmDk('${p.ParlayId}', this)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
+    <button type="button" onclick="submitConfirmDk('${p.ParlayId}', this)" class="w-full min-h-[44px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white transition">Start Live Sweat</button>
   `;
   document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
 }
@@ -2690,19 +2713,19 @@ function renderBankrollTab() {
       </div>
       ${potStatusBanner}
       <div class="grid grid-cols-3 gap-2 pt-1">
-        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
-          <div class="text-[10px] font-bold uppercase text-slate-400">In / Person</div>
-          <div class="text-base font-black text-white mt-0.5">$${Number(br.perPersonOutOfPocket || 0).toFixed(2).replace(/\.00$/, '')}</div>
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] font-bold uppercase text-slate-400 truncate">In / Person</div>
+          <div class="text-sm sm:text-base font-black text-white mt-0.5 whitespace-nowrap">$${Number(br.perPersonOutOfPocket || 0).toFixed(2).replace(/\.00$/, '')}</div>
         </div>
-        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
-          <div class="text-[10px] font-bold uppercase text-slate-400">Net Profit</div>
-          <div class="text-base font-black ${Number(br.netProfit) >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-0.5">
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] font-bold uppercase text-slate-400 truncate">Net Profit</div>
+          <div class="text-sm sm:text-base font-black ${Number(br.netProfit) >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-0.5 whitespace-nowrap">
             ${Number(br.netProfit) >= 0 ? '+' : '-'}$${Math.abs(Number(br.netProfit || 0)).toFixed(0)}
           </div>
         </div>
-        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
-          <div class="text-[10px] font-bold uppercase text-slate-400">ROI / Streak</div>
-          <div class="text-base font-black text-indigo-300 mt-0.5">${br.roiPct || 0}% · ${br.longestHouseMoneyStreak || 0}w</div>
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-2.5 min-w-0">
+          <div class="text-[10px] font-bold uppercase text-slate-400 truncate">ROI / Streak</div>
+          <div class="text-sm sm:text-base font-black text-indigo-300 mt-0.5 whitespace-nowrap">${br.roiPct || 0}% · ${br.longestHouseMoneyStreak || 0}w</div>
         </div>
       </div>
     </div>
@@ -2716,7 +2739,7 @@ function renderBankrollTab() {
 
 function buildBankrollSvg(series) {
   if (!series || series.length < 2) return '';
-  const w = 340, h = 140, padL = 38, padR = 14, padT = 14, padB = 24;
+  const w = 340, h = 140, padL = 38, padR = 26, padT = 14, padB = 24;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
   const maxVal = Math.max(50, ...series.map(s => Math.max(s.housePot, s.outOfPocket)));
@@ -2745,14 +2768,14 @@ function buildBankrollSvg(series) {
 
   return `
     <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2">
-      <div class="flex items-center justify-between text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="font-bold uppercase tracking-wider text-slate-400">Pot vs Out-of-Pocket</span>
         <div class="flex space-x-3 text-[11px]">
           <span class="text-emerald-400 font-semibold">● House Pot</span>
           <span class="text-indigo-400 font-semibold">● Buy-Ins</span>
         </div>
       </div>
-      <svg viewBox="0 0 ${w} ${h}" class="w-full h-36 overflow-visible">
+      <svg viewBox="0 0 ${w} ${h}" class="w-full h-36 overflow-hidden">
         ${gridHtml}
         <polyline fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="4 3" points="${ptsBuy}" />
         <polyline fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${ptsPot}" />
@@ -2803,8 +2826,8 @@ function renderBozoTab() {
             <div class="text-[11px] text-slate-400">Solo ROI: <span class="font-mono ${p.soloRoiPct >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${p.soloRoiPct}%</span></div>
           </div>
         </div>
-        <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800/70 text-slate-400">
-          <span>💀 Sole Parlay Killer: <strong class="text-rose-300">${p.soleBozoCount}</strong></span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1.5 border-t border-slate-800/70 text-slate-400">
+          <span>💀 Sole Killer: <strong class="text-rose-300">${p.soleBozoCount}</strong></span>
           <span>Streak: <strong class="text-slate-200">${p.currentStreak}</strong></span>
           <span class="text-indigo-400 font-semibold">Details →</span>
         </div>
@@ -2812,9 +2835,9 @@ function renderBozoTab() {
   }).join('');
 
   container.innerHTML = `
-    <div class="flex items-center justify-between px-1">
+    <div class="flex items-center justify-between gap-2 px-1">
       <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historical Bozo Index</h2>
-      <select onchange="BOZO_SEASON_FILTER = this.value; loadDashboard(this.value);" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200">
+      <select onchange="BOZO_SEASON_FILTER = this.value; loadDashboard(this.value);" aria-label="Filter season" class="min-h-[44px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">
         <option value="ALL" ${BOZO_SEASON_FILTER === 'ALL' ? 'selected' : ''}>All-Time</option>
         <option value="2026" ${BOZO_SEASON_FILTER === '2026' ? 'selected' : ''}>2026 Season</option>
       </select>
@@ -2851,12 +2874,12 @@ function openPlayerModal(name) {
 
   const legsHtml = (p.recentLegs || []).map(l => {
     const icon = l.Status === 'HIT' ? '✅' : (l.Status === 'MISS' ? '💀' : '⏳');
-    return `<div class="flex justify-between items-center py-2 border-b border-slate-800/70 last:border-0 text-xs">
-      <div>
-        <div class="font-semibold text-slate-200">${icon} ${escapeHtml(l.Selection)}</div>
-        <div class="text-[10px] text-slate-400">Wk ${l.Week} · ${escapeHtml(l.Matchup || '')}</div>
+    return `<div class="flex justify-between items-center gap-2 py-2 border-b border-slate-800/70 last:border-0 text-xs">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-200 truncate">${icon} ${escapeHtml(l.Selection)}</div>
+        <div class="text-[10px] text-slate-400 truncate">Wk ${l.Week} · ${escapeHtml(l.Matchup || '')}</div>
       </div>
-      <span class="font-mono font-bold text-slate-300">${formatOdds(l.Odds)}</span>
+      <span class="font-mono font-bold text-slate-300 shrink-0">${formatOdds(l.Odds)}</span>
     </div>`;
   }).join('');
 
@@ -2941,9 +2964,9 @@ function openTicketModal(parlayId) {
         <input id="editPayout" type="number" step="0.01" value="${p.ActualPayout || ''}" placeholder="${p.ProjectedPayout}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono">
       </div>
     </div>
-    <button type="button" onclick="submitTicketUpdate('${p.ParlayId}', this)" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
+    <button type="button" onclick="submitTicketUpdate('${p.ParlayId}', this)" class="w-full min-h-[44px] py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs text-white transition">Save Ticket Changes</button>
     <div id="deleteTicketWrap" class="pt-1">
-      <button type="button" onclick="askDeleteParlay('${p.ParlayId}')" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 transition">🗑️ Delete Parlay</button>
+      <button type="button" onclick="askDeleteParlay('${p.ParlayId}')" class="w-full min-h-[44px] py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 transition">🗑️ Delete Parlay</button>
     </div>
   `;
   document.getElementById('ticketModal').classList.remove('hidden'); syncBodyScrollLock();
@@ -2956,8 +2979,8 @@ function askDeleteParlay(parlayId) {
     <div class="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-3 space-y-2 text-xs">
       <div class="text-rose-200 font-bold text-center">Delete this parlay permanently?</div>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="openTicketModal('${parlayId}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300">Cancel</button>
-        <button type="button" onclick="submitDeleteParlay('${parlayId}', this)" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-white">Yes, Delete</button>
+        <button type="button" onclick="openTicketModal('${parlayId}')" class="min-h-[44px] py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300">Cancel</button>
+        <button type="button" onclick="submitDeleteParlay('${parlayId}', this)" class="min-h-[44px] py-2 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-white">Yes, Delete</button>
       </div>
     </div>`;
 }
@@ -3029,20 +3052,20 @@ function renderAdminEditLegModal() {
             </div>` : ''}
         </div>
         <div class="flex items-center space-x-2">
-          <button type="button" onclick="stepAdminLine(${-step})" class="h-10 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
-          <input id="adminLineInput" type="number" step="0.5" value="${l.Line}" onchange="updateAdminLine(this.value)" class="flex-1 h-10 bg-slate-900 border border-slate-700 rounded-xl text-center font-mono font-black text-white">
-          <button type="button" onclick="stepAdminLine(${step})" class="h-10 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
+          <button type="button" onclick="stepAdminLine(${-step})" class="h-11 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
+          <input id="adminLineInput" type="number" step="0.5" value="${l.Line}" onchange="updateAdminLine(this.value)" class="flex-1 h-11 bg-slate-900 border border-slate-700 rounded-xl text-center font-mono font-black text-white">
+          <button type="button" onclick="stepAdminLine(${step})" class="h-11 w-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
         </div>
       </div>` : ''}
     <div class="text-xs">
       <label class="block text-slate-400 font-semibold mb-1">Selection Label</label>
-      <input id="adminSelInput" type="text" value="${escapeHtml(l.Selection)}" oninput="ADMIN_EDIT_DRAFT.Selection=this.value" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
+      <input id="adminSelInput" type="text" value="${escapeHtml(l.Selection)}" oninput="ADMIN_EDIT_DRAFT.Selection=this.value" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
     </div>
     <div class="text-xs">
       <label class="block text-slate-400 font-semibold mb-1">Exact Leg Odds</label>
-      <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
+      <input id="adminOddsInput" type="number" value="${l.Odds}" oninput="ADMIN_EDIT_DRAFT.Odds=Number(this.value)" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold">
     </div>
-    <button type="button" onclick="submitAdminEditLeg(this)" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
+    <button type="button" onclick="submitAdminEditLeg(this)" class="w-full min-h-[44px] py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xs text-white transition">Save Exact Line</button>
   `;
 }
 
@@ -3407,8 +3430,8 @@ function renderScanReviewStep() {
       </label>` : ''}
 
     <div class="grid grid-cols-2 gap-2">
-      <button type="button" onclick="renderScanUploadStep()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Re-Scan</button>
-      <button type="button" onclick="applyScannedSlip(this)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Apply Exact DK Slip</button>
+      <button type="button" onclick="renderScanUploadStep()" class="min-h-[44px] py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Re-Scan</button>
+      <button type="button" onclick="applyScannedSlip(this)" class="min-h-[44px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow">✅ Apply Exact DK Slip</button>
     </div>
   `;
 }
@@ -3524,9 +3547,9 @@ function renderGameCenter(raw) {
     <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-3 space-y-2">
       <div class="text-[10px] font-black uppercase tracking-wider text-indigo-300">🤡 Bozo Legs in This Game</div>
       ${gameLegs.map(l => `
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-white font-bold"><span class="text-indigo-300">${escapeHtml(l.Picker)}:</span> ${escapeHtml(l.Selection)}</span>
-          <span class="font-mono text-[11px] ${l.Status === 'HIT' ? 'text-emerald-400' : (l.Status === 'MISS' ? 'text-rose-400' : 'text-amber-300')}">${escapeHtml(l.LiveValue || l.Status)}</span>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="text-white font-bold min-w-0 truncate"><span class="text-indigo-300">${escapeHtml(l.Picker)}:</span> ${escapeHtml(l.Selection)}</span>
+          <span class="font-mono text-[11px] shrink-0 ${l.Status === 'HIT' ? 'text-emerald-400' : (l.Status === 'MISS' ? 'text-rose-400' : 'text-amber-300')}">${escapeHtml(l.LiveValue || l.Status)}</span>
         </div>`).join('')}
     </div>` : '';
 
@@ -3537,25 +3560,24 @@ function renderGameCenter(raw) {
   document.getElementById('gameCenterBody').innerHTML = `
     <!-- Matchup Hero -->
     <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-2.5 min-w-0">
-          ${away.team && away.team.logos && away.team.logos[0] ? `<img src="${away.team.logos[0].href}" class="w-8 h-8 object-contain">` : ''}
-          <div>
-            <div class="font-black text-sm text-white">${escapeHtml(away.team ? away.team.abbreviation : 'AWY')}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml((away.record && away.record[0] && away.record[0].summary) || '')}</div>
+      <div class="text-center">
+        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-black text-amber-300">${escapeHtml(statusDesc)}</span>
+      </div>
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 tabular-nums">
+        <div class="flex items-center space-x-2 min-w-0">
+          ${away.team && away.team.logos && away.team.logos[0] ? `<img src="${away.team.logos[0].href}" class="w-8 h-8 object-contain shrink-0">` : ''}
+          <div class="min-w-0">
+            <div class="font-black text-sm text-white truncate">${escapeHtml(away.team ? away.team.abbreviation : 'AWY')}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml((away.record && away.record[0] && away.record[0].summary) || '')}</div>
           </div>
-          <div class="text-2xl font-black font-mono text-white pl-2">${away.score || '0'}</div>
         </div>
-        <div class="text-center px-2">
-          <div class="text-[11px] font-black text-amber-300">${escapeHtml(statusDesc)}</div>
-        </div>
-        <div class="flex items-center space-x-2.5 min-w-0">
-          <div class="text-2xl font-black font-mono text-white pr-2">${home.score || '0'}</div>
-          <div class="text-right">
-            <div class="font-black text-sm text-white">${escapeHtml(home.team ? home.team.abbreviation : 'HME')}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml((home.record && home.record[0] && home.record[0].summary) || '')}</div>
+        <div class="text-2xl font-black font-mono text-white px-2 whitespace-nowrap">${away.score || '0'} <span class="text-slate-600">–</span> ${home.score || '0'}</div>
+        <div class="flex items-center justify-end space-x-2 min-w-0">
+          <div class="text-right min-w-0">
+            <div class="font-black text-sm text-white truncate">${escapeHtml(home.team ? home.team.abbreviation : 'HME')}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml((home.record && home.record[0] && home.record[0].summary) || '')}</div>
           </div>
-          ${home.team && home.team.logos && home.team.logos[0] ? `<img src="${home.team.logos[0].href}" class="w-8 h-8 object-contain">` : ''}
+          ${home.team && home.team.logos && home.team.logos[0] ? `<img src="${home.team.logos[0].href}" class="w-8 h-8 object-contain shrink-0">` : ''}
         </div>
       </div>
 
@@ -3585,8 +3607,8 @@ function renderGameCenter(raw) {
     ${spotlightHtml}
 
     <div class="grid grid-cols-2 gap-2">
-      <button type="button" onclick="switchGcTab('STATS')" class="py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'STATS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">📊 Player &amp; Team Stats</button>
-      <button type="button" onclick="switchGcTab('PLAYS')" class="py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'PLAYS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">🎬 Plays &amp; Highlights</button>
+      <button type="button" onclick="switchGcTab('STATS')" class="min-h-[44px] py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'STATS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">📊 Player &amp; Team Stats</button>
+      <button type="button" onclick="switchGcTab('PLAYS')" class="min-h-[44px] py-2 rounded-xl text-xs font-bold transition ${GC_TAB === 'PLAYS' ? 'bg-indigo-600 text-white' : 'bg-slate-950 border border-slate-800 text-slate-400'}">🎬 Plays &amp; Highlights</button>
     </div>
 
     ${tabContent}
@@ -3611,18 +3633,20 @@ function renderGcStatsTab(raw, away, home, propPlayerNames) {
           return `
             <div class="space-y-1">
               <div class="text-[10px] font-bold uppercase text-slate-400">${escapeHtml(grp.name)}</div>
-              <table class="w-full text-[11px] font-mono">
-                <tr class="text-slate-400 text-right"><th class="text-left font-sans">Player</th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join('')}</tr>
-                ${athletes.map(a => {
-                  const pName = (a.athlete && a.athlete.displayName) || '';
-                  const isProp = propPlayerNames.some(pn => pName.toLowerCase().includes(pn) || pn.includes(pName.toLowerCase()));
-                  const stats = (a.stats || []).slice(0, 5);
-                  return `<tr class="${isProp ? 'bg-emerald-500/15 text-emerald-300 font-bold' : 'text-slate-300'} border-t border-slate-800/60 text-right">
-                    <td class="text-left font-sans py-1 pr-2 truncate max-w-[120px]">${isProp ? '🎯 ' : ''}${escapeHtml(pName)}</td>
-                    ${stats.map(s => `<td>${escapeHtml(s)}</td>`).join('')}
-                  </tr>`;
-                }).join('')}
-              </table>
+              <div class="overflow-x-auto -mx-1 px-1">
+                <table class="w-full min-w-[290px] text-[11px] font-mono">
+                  <tr class="text-slate-400 text-right"><th class="text-left font-sans">Player</th>${labels.map(l => `<th>${escapeHtml(l)}</th>`).join('')}</tr>
+                  ${athletes.map(a => {
+                    const pName = (a.athlete && a.athlete.displayName) || '';
+                    const isProp = propPlayerNames.some(pn => pName.toLowerCase().includes(pn) || pn.includes(pName.toLowerCase()));
+                    const stats = (a.stats || []).slice(0, 5);
+                    return `<tr class="${isProp ? 'bg-emerald-500/15 text-emerald-300 font-bold' : 'text-slate-300'} border-t border-slate-800/60 text-right">
+                      <td class="text-left font-sans py-1 pr-2 truncate max-w-[120px]">${isProp ? '🎯 ' : ''}${escapeHtml(pName)}</td>
+                      ${stats.map(s => `<td>${escapeHtml(s)}</td>`).join('')}
+                    </tr>`;
+                  }).join('')}
+                </table>
+              </div>
             </div>`;
         }).join('')}
       </div>`;
@@ -3716,8 +3740,8 @@ function renderAdminMenuBody() {
     body.innerHTML = `
       <div class="space-y-3 text-xs">
         <p class="text-slate-400">Enter your personal Commissioner Code to access slip scanning, line tweaks, bet placement, and bankroll splits.</p>
-        <input id="commishUnlockInput" type="password" placeholder="Commissioner Code" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
-        <button type="button" onclick="unlockAdminMenu(this)" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">🔓 Unlock Commish Tools</button>
+        <input id="commishUnlockInput" type="password" placeholder="Commissioner Code" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono">
+        <button type="button" onclick="unlockAdminMenu(this)" class="w-full min-h-[44px] py-3 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">🔓 Unlock Commish Tools</button>
       </div>`;
     return;
   }
@@ -3727,21 +3751,21 @@ function renderAdminMenuBody() {
   const isBuilding = active && String(active.Status).toUpperCase() === 'BUILDING';
 
   const activeLegsHtml = (active && active.legs ? active.legs : []).map(l => `
-    <div class="flex items-center justify-between py-2 border-b border-slate-800/70 last:border-0 text-xs">
+    <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-800/70 last:border-0 text-xs">
       <div class="min-w-0 pr-2">
         <div class="font-bold text-white truncate"><span class="text-indigo-300">${escapeHtml(l.Picker)}:</span> ${escapeHtml(l.Selection || 'Empty')}</div>
         <div class="text-[10px] text-slate-400">${formatOdds(l.Odds)} · ${escapeHtml(l.Status)}</div>
       </div>
-      <button type="button" onclick="closeAdminMenu(); openAdminEditLegModal('${l.LegId}');" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold shrink-0">🛠️ Tweak</button>
+      <button type="button" onclick="closeAdminMenu(); openAdminEditLegModal('${l.LegId}');" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold shrink-0">🛠️ Tweak</button>
     </div>`).join('');
 
   const pastRows = parlays.slice(0, 6).map(p => `
-    <div class="flex items-center justify-between py-2 border-b border-slate-800/70 last:border-0 text-xs">
+    <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-800/70 last:border-0 text-xs">
       <div class="min-w-0 pr-2">
         <div class="font-bold text-white truncate">${escapeHtml(p.Title || 'Wk ' + p.Week)}</div>
         <div class="text-[10px] text-slate-400">${p.Status} · $${p.Stake} · ${formatOdds(p.CombinedOdds)}</div>
       </div>
-      <button type="button" onclick="closeAdminMenu(); openTicketModal('${p.ParlayId}');" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold shrink-0">✏️ Edit</button>
+      <button type="button" onclick="closeAdminMenu(); openTicketModal('${p.ParlayId}');" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 font-bold shrink-0">✏️ Edit</button>
     </div>`).join('');
 
   const creditsRem = APP_STATE && APP_STATE.meta ? APP_STATE.meta.oddsCreditsRemaining : null;
@@ -3794,7 +3818,7 @@ function renderAdminMenuBody() {
         ${pastRows}
       </div>` : ''}
 
-    <button type="button" onclick="lockAdminMenu()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">🔒 Lock Commish Menu</button>
+    <button type="button" onclick="lockAdminMenu()" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">🔒 Lock Commish Menu</button>
   `;
 }
 
