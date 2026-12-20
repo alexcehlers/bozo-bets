@@ -525,6 +525,48 @@ async function loadDashboard(seasonFilter) {
   }
 }
 
+let SELECTED_PARLAY_ID = null;
+function getActiveBoardParlays() {
+  const list = (APP_STATE && APP_STATE.parlays) || [];
+  const open = list.filter(p => String(p.Status || '').toUpperCase() === 'OPEN');
+  const building = list.filter(p => String(p.Status || '').toUpperCase() === 'BUILDING');
+  return open.concat(building);
+}
+function getBuildingParlay() {
+  const list = (APP_STATE && APP_STATE.parlays) || [];
+  return list.find(p => String(p.Status || '').toUpperCase() === 'BUILDING') || null;
+}
+function getDisplayedParlay() {
+  const boards = getActiveBoardParlays();
+  if (SELECTED_PARLAY_ID) {
+    const found = boards.find(p => p.ParlayId === SELECTED_PARLAY_ID);
+    if (found) return found;
+  }
+  return (APP_STATE && APP_STATE.activeParlay) || boards[0] || null;
+}
+function selectSweatParlay(parlayId) {
+  SELECTED_PARLAY_ID = parlayId;
+  renderSweatTab();
+}
+async function queueNextParlayBoard(btn) {
+  const existing = getBuildingParlay();
+  if (existing) {
+    SELECTED_PARLAY_ID = existing.ParlayId;
+    renderSweatTab();
+    return;
+  }
+  const week = (APP_STATE && APP_STATE.meta && APP_STATE.meta.currentWeek) || 15;
+  await postAction(
+    { action: 'queue_next_parlay', week: week },
+    (data) => {
+      const b = getBuildingParlay();
+      if (b) SELECTED_PARLAY_ID = b.ParlayId;
+      else if (data && data.parlayId) SELECTED_PARLAY_ID = data.parlayId;
+      renderSweatTab();
+    },
+    { btn: btn, savingLabel: 'Queueing...' }
+  );
+}
 function connectBozoRealtime() {
   try {
     const ws = new WebSocket(`wss://pwvububrckapongxfint.supabase.co/realtime/v1/websocket?apikey=${SUPA_ANON_KEY}&vsn=1.0.0`);
@@ -711,7 +753,7 @@ function renderSweatTab() {
   const container = document.getElementById('tab-sweat');
   const meta = APP_STATE.meta || {};
   const players = meta.players || ['Alex', 'Mike', 'Fanton', 'Jordy'];
-  const active = APP_STATE.activeParlay;
+  const active = getDisplayedParlay();
   const parlays = APP_STATE.parlays || [];
   const br = APP_STATE.bankroll || {};
 
@@ -809,7 +851,8 @@ function renderSweatTab() {
       </div>`;
   }
 
-  const pastParlays = parlays.filter(p => p.ParlayId !== active.ParlayId);
+  const boardIds = new Set(getActiveBoardParlays().map(p => p.ParlayId));
+  const pastParlays = parlays.filter(p => !boardIds.has(p.ParlayId));
   const expandFirstHistory = isBuilding && lockedCount === 0 && pastParlays.length > 0;
   const lastP = pastParlays[0] || null;
   let lastRecapHtml = '';
@@ -838,7 +881,27 @@ function renderSweatTab() {
       ${pastParlays.map((p, idx) => renderHistoryCard(p, expandFirstHistory && idx === 0)).join('')}
     </div>` : '';
 
+  const _boards = getActiveBoardParlays();
+  const _building = getBuildingParlay();
+  const _openCount = _boards.filter(p => String(p.Status).toUpperCase() === 'OPEN').length;
+  let switcherHtml = '';
+  if (_openCount > 0 || _boards.length >= 2) {
+    const pills = _boards.map((bp, idx) => {
+      const bpIsBuilding = String(bp.Status).toUpperCase() === 'BUILDING';
+      const isSel = active && bp.ParlayId === active.ParlayId;
+      const bpLocked = (bp.legs || []).filter(isLegLocked).length;
+      const lbl = bpIsBuilding
+        ? `🛠️ Next (${bpLocked}/4)`
+        : (_openCount > 1 ? `🔥 Live #${idx + 1}` : '🔥 Live Bet');
+      return `<button type="button" onclick="selectSweatParlay('${escapeHtml(bp.ParlayId)}')" class="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black transition active:scale-95 ${isSel ? (bpIsBuilding ? 'bg-indigo-600 text-white shadow' : 'bg-amber-500/25 text-amber-200 border border-amber-500/50') : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}">${lbl}</button>`;
+    }).join('');
+    const queueBtn = !_building
+      ? `<button type="button" onclick="queueNextParlayBoard(this)" class="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 border border-emerald-500/40 transition active:scale-95">＋ Queue Next</button>`
+      : '';
+    switcherHtml = `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">${pills}${queueBtn}</div>`;
+  }
   container.innerHTML = `
+    ${switcherHtml}
     ${lastRecapHtml}
     <div class="bg-gradient-to-br ${heroTheme} border rounded-3xl p-5 shadow-xl space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -2552,9 +2615,9 @@ function applyOptimisticLegUpdate(picker, legData, isLock, targetWeek) {
   const players = meta.players || ['Alex', 'Mike', 'Fanton', 'Jordy'];
   const br = APP_STATE.bankroll || {};
   const week = Number(targetWeek || meta.currentWeek || 1);
-  let active = APP_STATE.activeParlay;
+  let active = getBuildingParlay();
 
-  if (!active || String(active.Status || '').toUpperCase() !== 'BUILDING') {
+  if (!active) {
     const tempId = `P-TEMP-${Date.now()}`;
     const stake = Number(br.nextSuggestedStake || meta.standardStake || 40);
     active = {
@@ -2580,7 +2643,7 @@ function applyOptimisticLegUpdate(picker, legData, isLock, targetWeek) {
         Locked: 'FALSE'
       }))
     };
-    APP_STATE.activeParlay = active;
+    SELECTED_PARLAY_ID = active.ParlayId;
     APP_STATE.parlays = [active].concat(APP_STATE.parlays || []);
   }
 
@@ -2646,10 +2709,8 @@ function applyOptimisticLegUpdate(picker, legData, isLock, targetWeek) {
 
 async function confirmLockLeg(btn) {
   if (PENDING_SAVES > 0) return;
-  const active = APP_STATE && APP_STATE.activeParlay;
-  const buildingId = (active && String(active.Status).toUpperCase() === 'BUILDING' && !String(active.ParlayId || '').startsWith('P-TEMP-'))
-    ? active.ParlayId
-    : '';
+  const bParlay = getBuildingParlay();
+  const buildingId = (bParlay && !String(bParlay.ParlayId || '').startsWith('P-TEMP-')) ? bParlay.ParlayId : '';
   const prevState = APP_STATE ? JSON.parse(JSON.stringify(APP_STATE)) : null;
   const draftCopy = { ...SLIP_DRAFT };
 
