@@ -1,11 +1,21 @@
-const CACHE_NAME = 'bozo-bets-v21';
+const CACHE_NAME = 'bozo-bets-v22';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg'];
 const SUPA_PUSH_URL = 'https://pwvububrckapongxfint.supabase.co/functions/v1/bozo-push?mode=latest';
 const LEGACY_PUSH_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec?api=1&action=push_payload';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(
+        SHELL_ASSETS.map(async (asset) => {
+          try {
+            const isDoc = asset === './' || asset === './index.html';
+            const res = await fetch(asset, isDoc ? { cache: 'reload' } : undefined);
+            if (res.ok) await cache.put(asset, res);
+          } catch (_) {}
+        }),
+      );
+    }),
   );
   self.skipWaiting();
 });
@@ -24,9 +34,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (req.mode === 'navigate') {
+  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy)).catch(() => {});
