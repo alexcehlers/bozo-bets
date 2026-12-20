@@ -330,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (Date.now() - LAST_SYNC_MS > 60000)) {
+    if (document.visibilityState === 'visible' && (Date.now() - LAST_SYNC_MS > ((APP_STATE && APP_STATE.activeParlay && APP_STATE.activeParlay.Status === 'OPEN') ? 25000 : 60000))) {
       loadDashboard();
     }
   });
@@ -542,6 +542,40 @@ function connectBozoRealtime() {
   } catch (_) {}
 }
 setTimeout(connectBozoRealtime, 1500);
+
+async function pollLiveOverlay() {
+  if (document.visibilityState !== 'visible' || PENDING_SAVES > 0 || !APP_STATE) return;
+  const ap = APP_STATE.activeParlay;
+  if (!ap || String(ap.Status || '').toUpperCase() !== 'OPEN') return;
+  const legs = ap.legs || [];
+  const hasUnresolved = legs.some(l => ['PENDING', 'LIVE'].includes(String(l.Status || '').toUpperCase()));
+  if (!hasUnresolved) return;
+  try {
+    const filter = BOZO_SEASON_FILTER || 'ALL';
+    const r = await fetch(`${LIVE_URL}?mode=overlay&season=${encodeURIComponent(filter)}&_t=${Date.now()}`);
+    if (!r.ok) return;
+    const ov = await r.json();
+    if (!ov || !ov.ok || PENDING_SAVES > 0 || !APP_STATE) return;
+    if (ov.activeParlay) APP_STATE.activeParlay = ov.activeParlay;
+    if (ov.nflSchedule) {
+      APP_STATE.nflSchedule = ov.nflSchedule;
+      if (!NAV_MANUAL_WEEK) {
+        NAV_WEEK = ov.nflSchedule.week || NAV_WEEK;
+        NAV_GAMES = ov.nflSchedule.games || [];
+      }
+    }
+    if (APP_STATE.meta && ov.syncedAt) APP_STATE.meta.syncedAt = ov.syncedAt;
+    LAST_SYNC_MS = Date.now();
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(APP_STATE)); } catch (_) {}
+    renderSweatTab();
+    const stEl = document.getElementById('syncTime');
+    if (stEl && ov.syncedAt) {
+      const d = new Date(ov.syncedAt);
+      if (!isNaN(d.getTime())) stEl.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+  } catch (_) {}
+}
+setInterval(pollLiveOverlay, 30000);
 
 function manualRefresh() {
   loadDashboard();
