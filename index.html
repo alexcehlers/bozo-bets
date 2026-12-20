@@ -483,6 +483,14 @@ async function loadDashboard(seasonFilter) {
       if (PENDING_SAVES > 0) return;
       const prev = APP_STATE;
       if (prev && !data.nflSchedule && prev.nflSchedule) data.nflSchedule = prev.nflSchedule;
+      if (prev && prev.activeParlay && data.activeParlay && prev.activeParlay.ParlayId === data.activeParlay.ParlayId && data.meta && data.meta.liveOverlayPending) {
+        if (prev.activeParlay.cashout) data.activeParlay.cashout = prev.activeParlay.cashout;
+        if (prev.activeParlay._sweat) data.activeParlay._sweat = prev.activeParlay._sweat;
+        (data.activeParlay.legs || []).forEach(l => {
+          const pl = (prev.activeParlay.legs || []).find(x => x.LegId === l.LegId);
+          if (pl && pl._sweat) l._sweat = pl._sweat;
+        });
+      }
       APP_STATE = data;
       LAST_SYNC_MS = Date.now();
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
