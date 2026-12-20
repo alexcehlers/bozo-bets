@@ -560,6 +560,16 @@ function selectSweatParlay(parlayId) {
   SELECTED_PARLAY_ID = parlayId;
   renderSweatTab();
 }
+function selectAdminBoard(parlayId) {
+  SELECTED_PARLAY_ID = parlayId;
+  renderSweatTab();
+  renderAdminMenuBody();
+}
+function setScanTargetParlay(pid) {
+  SCAN_PARLAY_ID = pid;
+  SCAN_PARSED = null;
+  renderScanUploadStep('', '');
+}
 async function queueNextParlayBoard(btn) {
   const existing = getBuildingParlay();
   if (existing) {
@@ -3468,7 +3478,7 @@ let SCAN_MODEL_USED = '';
 let SCAN_PREVIEW_URL = '';
 
 function openScanModal(parlayId) {
-  SCAN_PARLAY_ID = parlayId;
+  SCAN_PARLAY_ID = parlayId || ((getBuildingParlay() || getDisplayedParlay() || {}).ParlayId || '');
   SCAN_PARSED = null;
   SCAN_MODEL_USED = '';
   SCAN_PREVIEW_URL = '';
@@ -3477,11 +3487,31 @@ function openScanModal(parlayId) {
 }
 
 function closeScanModal() {
+  SCAN_PREVIEW_URL = '';
+  SCAN_PARSED = null;
   document.getElementById('scanModal').classList.add('hidden'); syncBodyScrollLock();
 }
 
 function renderScanUploadStep(statusMsg, errorMsg) {
+  const _scanBoards = getActiveBoardParlays().slice().sort((a, b) => {
+    const ab = String(a.Status || '').toUpperCase() === 'BUILDING' ? 0 : 1;
+    const bb = String(b.Status || '').toUpperCase() === 'BUILDING' ? 0 : 1;
+    return ab - bb;
+  });
+  if (!SCAN_PARLAY_ID && _scanBoards.length) SCAN_PARLAY_ID = _scanBoards[0].ParlayId;
+  const _selScan = _scanBoards.find(x => x.ParlayId === SCAN_PARLAY_ID) || {};
+  const _hasBuilding = _scanBoards.some(x => String(x.Status || '').toUpperCase() === 'BUILDING');
+  const _warnLive = _hasBuilding && String(_selScan.Status || '').toUpperCase() === 'OPEN';
+  const _scanTargetHtml = _scanBoards.length ? `
+    <div class="space-y-1.5 text-xs">
+      <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400">Target Parlay</label>
+      <select onchange="setScanTargetParlay(this.value)" class="w-full min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold">
+        ${_scanBoards.map(b => `<option value="${escapeHtml(b.ParlayId)}" ${b.ParlayId === SCAN_PARLAY_ID ? 'selected' : ''}>${String(b.Status || '').toUpperCase() === 'BUILDING' ? '🛠️' : '🔥'} ${escapeHtml(b.Title || ('Wk ' + b.Week))} (${escapeHtml(b.Status)})</option>`).join('')}
+      </select>
+      ${_warnLive ? '<div class="bg-amber-950/50 border border-amber-500/50 rounded-xl px-3 py-2 text-[11px] font-bold text-amber-200">⚠️ Heads up: You\'re scanning onto a LIVE bet. Switch to your BUILDING parlay above if this is for your upcoming slip.</div>' : ''}
+    </div>` : '';
   document.getElementById('scanModalBody').innerHTML = `
+    ${_scanTargetHtml}
     <p class="text-xs text-slate-400">Upload a screenshot of your placed DraftKings bet slip. Gemini Vision will extract exact final lines (e.g. 60+ → 59.5, -6.5), stake, and boosted odds.</p>
     ${SCAN_PREVIEW_URL ? `<img src="${SCAN_PREVIEW_URL}" alt="DraftKings slip preview" class="w-full max-h-44 object-contain rounded-xl border border-slate-800 bg-slate-950">` : ''}
     ${statusMsg ? `
@@ -3589,6 +3619,10 @@ function renderScanReviewStep() {
   document.getElementById('scanModalBody').innerHTML = `
     <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 text-xs text-emerald-200 font-bold">
       ✅ Slip read via ${escapeHtml(SCAN_MODEL_USED)} — ${(p.legs || []).length} legs matched (${updatedCount} updated)
+    </div>
+
+    <div class="rounded-xl border ${isBuilding ? 'bg-indigo-950/40 border-indigo-500/40 text-indigo-200' : 'bg-amber-950/40 border-amber-500/40 text-amber-200'} px-3.5 py-2 text-xs font-black">
+      Target Parlay: ${escapeHtml(parlay.Title || ('Wk ' + parlay.Week))} (${escapeHtml(parlay.Status || '')})
     </div>
 
     <div class="grid grid-cols-3 gap-2 text-xs">
@@ -3931,8 +3965,20 @@ function renderAdminMenuBody() {
     return;
   }
 
-  const active = APP_STATE && APP_STATE.activeParlay;
+  const active = getDisplayedParlay();
   const parlays = (APP_STATE && APP_STATE.parlays) || [];
+  const adminBoards = getActiveBoardParlays();
+  const adminBoardSwitcherHtml = adminBoards.length ? `
+    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+      <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">Target Parlay for Commish Actions</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${adminBoards.map(bp => {
+          const bld = String(bp.Status || '').toUpperCase() === 'BUILDING';
+          const sel = active && bp.ParlayId === active.ParlayId;
+          return `<button type="button" onclick="selectAdminBoard('${escapeHtml(bp.ParlayId)}')" class="min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-black transition ${sel ? (bld ? 'bg-indigo-600 text-white' : 'bg-amber-500/25 text-amber-200 border border-amber-500/50') : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}">${bld ? '🛠️' : '🔥'} ${escapeHtml(bp.Title || ('Wk ' + bp.Week))} (${escapeHtml(bp.Status)})</button>`;
+        }).join('')}
+      </div>
+    </div>` : '';
   const isBuilding = active && String(active.Status).toUpperCase() === 'BUILDING';
 
   const activeLegsHtml = (active && active.legs ? active.legs : []).map(l => `
@@ -3961,12 +4007,13 @@ function renderAdminMenuBody() {
       <span>Odds API Quota</span>
       <span class="font-bold">${creditsRem !== null && creditsRem !== undefined ? `${creditsRem} / 500 credits` : '—'}</span>
     </div>
+    ${adminBoardSwitcherHtml}
     <div class="grid grid-cols-2 gap-2 text-xs">
       ${active ? `
         <button type="button" onclick="closeAdminMenu(); openScanModal('${active.ParlayId}');" class="p-3 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-left space-y-1">
           <div class="text-lg">📸</div>
           <div class="font-black text-white">Scan DK Slip</div>
-          <div class="text-[10px] text-indigo-200">Auto-match exact lines</div>
+          <div class="text-[10px] text-indigo-200 truncate">Target: ${escapeHtml(active.Title || ('Wk ' + active.Week))}</div>
         </button>` : ''}
       ${active ? (isBuilding ? `
         <button type="button" onclick="closeAdminMenu(); openConfirmDkModal('${active.ParlayId}');" class="p-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-left space-y-1">
