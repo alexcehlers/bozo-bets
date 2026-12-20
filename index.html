@@ -514,10 +514,10 @@ async function loadDashboard(seasonFilter) {
             if (ov.liveParlaysById && APP_STATE.parlays) { APP_STATE.parlays = APP_STATE.parlays.map(p => ov.liveParlaysById[p.ParlayId] ? ov.liveParlaysById[p.ParlayId] : p); }
     if (ov.activeParlay) APP_STATE.activeParlay = ov.activeParlay;
             if (ov.nflSchedule) {
-              APP_STATE.nflSchedule = ov.nflSchedule;
-              if (!NAV_MANUAL_WEEK) {
-                NAV_WEEK = ov.nflSchedule.week || NAV_WEEK;
-                NAV_GAMES = ov.nflSchedule.games || [];
+              APP_STATE.nflSchedule = mergeLiveSchedulePreserveOdds(APP_STATE.nflSchedule, ov.nflSchedule);
+              if (!NAV_MANUAL_WEEK && APP_STATE.nflSchedule) {
+                NAV_WEEK = APP_STATE.nflSchedule.week || NAV_WEEK;
+                NAV_GAMES = APP_STATE.nflSchedule.games || [];
               }
             }
             if (APP_STATE.meta && ov.currentWeek) APP_STATE.meta.currentWeek = ov.currentWeek;
@@ -579,6 +579,32 @@ async function queueNextParlayBoard(btn) {
     { btn: btn, savingLabel: 'Queueing...' }
   );
 }
+function mergeLiveSchedulePreserveOdds(existingSched, incomingSched) {
+  if (!incomingSched || !incomingSched.games) return existingSched;
+  const exGames = (existingSched && existingSched.games) || [];
+  const hasDk = exGames.some(g => g && g.odds && (g.odds.dkEventId || /draft\s*kings/i.test(String(g.odds.provider || ''))));
+  if (!hasDk || (existingSched.week && incomingSched.week && Number(existingSched.week) !== Number(incomingSched.week))) {
+    return incomingSched;
+  }
+  const byId = {};
+  incomingSched.games.forEach(g => { if (g && g.eventId) byId[g.eventId] = g; });
+  const merged = exGames.map(eg => {
+    const ig = byId[eg.eventId];
+    if (!ig) return eg;
+    return {
+      ...eg,
+      state: ig.state,
+      completed: ig.completed,
+      detail: ig.detail || eg.detail,
+      statusDetail: ig.statusDetail || eg.statusDetail,
+      period: ig.period,
+      clock: ig.clock,
+      home: { ...eg.home, score: ig.home ? ig.home.score : eg.home.score },
+      away: { ...eg.away, score: ig.away ? ig.away.score : eg.away.score }
+    };
+  });
+  return { ...existingSched, games: merged };
+}
 function connectBozoRealtime() {
   try {
     const ws = new WebSocket(`wss://pwvububrckapongxfint.supabase.co/realtime/v1/websocket?apikey=${SUPA_ANON_KEY}&vsn=1.0.0`);
@@ -620,10 +646,10 @@ async function pollLiveOverlay() {
     if (!ov || !ov.ok || PENDING_SAVES > 0 || !APP_STATE) return;
     if (ov.activeParlay) APP_STATE.activeParlay = ov.activeParlay;
     if (ov.nflSchedule) {
-      APP_STATE.nflSchedule = ov.nflSchedule;
-      if (!NAV_MANUAL_WEEK) {
-        NAV_WEEK = ov.nflSchedule.week || NAV_WEEK;
-        NAV_GAMES = ov.nflSchedule.games || [];
+      APP_STATE.nflSchedule = mergeLiveSchedulePreserveOdds(APP_STATE.nflSchedule, ov.nflSchedule);
+      if (!NAV_MANUAL_WEEK && APP_STATE.nflSchedule) {
+        NAV_WEEK = APP_STATE.nflSchedule.week || NAV_WEEK;
+        NAV_GAMES = APP_STATE.nflSchedule.games || [];
       }
     }
     if (APP_STATE.meta && ov.syncedAt) APP_STATE.meta.syncedAt = ov.syncedAt;
@@ -1191,7 +1217,7 @@ function renderNavigator() {
 
   const players = (APP_STATE && APP_STATE.meta && APP_STATE.meta.players) || ['Alex', 'Mike', 'Fanton', 'Jordy'];
   const active = APP_STATE && APP_STATE.activeParlay;
-  const isPlaced = active && String(active.Status || '').toUpperCase() === 'OPEN';
+  const isPlaced = !getBuildingParlay() && active && String(active.Status || '').toUpperCase() === 'OPEN';
 
   const filters = [
     { id: 'ALL', label: 'All Games' },
