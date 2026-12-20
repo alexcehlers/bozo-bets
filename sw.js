@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bozo-bets-v23';
+const CACHE_NAME = 'bozo-bets-v24';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg'];
 const SUPA_PUSH_URL = 'https://pwvububrckapongxfint.supabase.co/functions/v1/bozo-push?mode=latest';
 const LEGACY_PUSH_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec?api=1&action=push_payload';

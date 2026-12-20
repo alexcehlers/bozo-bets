@@ -3538,9 +3538,9 @@ async function handleSlipFileSelect(file) {
     SCAN_PREVIEW_URL = compressed.dataUrl;
     renderScanUploadStep('Step 2/2: Reading DraftKings slip with Gemini Vision...', '');
 
-    const res = await fetch(API_URL, {
+    const res = await fetch(AI_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'parse_dk_slip',
         commishCode: code,
