@@ -987,17 +987,7 @@ function renderSweatTab() {
 
       ${isBuilding && lockedCount > 0 ? renderSweatCorrelationBanner(active, orderedLegs) : ''}
 
-      ${!isBuilding && active.cashout && active.cashout.available && activeStatus === 'OPEN' ? `
-        <div class="bg-slate-950/75 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 tabular-nums">
-          <div class="min-w-0">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">💵 Est. DK Cashout</div>
-            <div class="text-xs text-slate-400 font-mono mt-0.5">$${formatCashoutVal(active.cashout.min)} – $${formatCashoutVal(active.cashout.max)} · ${active.cashout.liveWinProbPct}% Live Odds</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="text-lg font-black text-emerald-400 font-mono">~$${formatCashoutVal(active.cashout.mid)}</div>
-            <div class="text-[10px] font-bold text-slate-400">${escapeHtml(active.cashout.confidence)}</div>
-          </div>
-        </div>` : ''}
+
 
       ${primaryActions}
     </div>
