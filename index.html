@@ -2287,7 +2287,7 @@ async function requestAiPick(pickerName, resetExcludes) {
     <div class="bg-violet-950/30 border border-violet-500/30 rounded-2xl p-5 space-y-3 text-center">
       <div class="w-8 h-8 border-2 border-violet-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
       <div class="text-xs font-bold text-violet-200">Finding best value bet for ${escapeHtml(picker)}...</div>
-      <div class="text-[11px] text-slate-400">Scanning DraftKings +EV, injuries &amp; matchup edges (strictly odds &gt; -200)</div>
+      <div class="text-[11px] text-slate-400">Scanning next game window for +EV, injuries &amp; edges (odds &gt; -200)</div>
     </div>`;
   document.getElementById('slipModal').classList.remove('hidden'); syncBodyScrollLock();
 
@@ -2328,6 +2328,7 @@ async function requestAiPick(pickerName, resetExcludes) {
         rationale: data.rationale,
         confidence: data.confidence || 'Top Value',
         modelUsed: data.modelUsed || '',
+        windowLabel: data.windowLabel || '',
         edgePct: data.edgePct ?? null,
         vigPct: data.vigPct ?? null,
         edgeSummary: data.edgeSummary || '',
@@ -2363,6 +2364,9 @@ function renderSlipBody() {
 
   const aiChips = [];
   if (ai) {
+    if (ai.windowLabel) {
+      aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-bold">🕒 ${escapeHtml(ai.windowLabel)}</span>`);
+    }
     if (ai.edgePct !== null && ai.edgePct !== undefined && ai.edgePct >= 1.0) {
       aiChips.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">⚡ +${ai.edgePct}% Edge</span>`);
     } else if (ai.edgeSummary) {
@@ -4025,7 +4029,7 @@ function openSignalGuide(topic) {
       items: [
         {
           pill: '<span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-200 border border-violet-400/30 font-black">AI Value Picker</span>',
-          desc: 'Scans upcoming DraftKings lines, skips Out/IR/Doubtful players and conflicting legs, blocks heavy favorites (-200 or worse), and picks the top value spot.'
+          desc: 'Scans the next available game window on DraftKings, skips Out/IR/Doubtful players and conflicting legs, blocks heavy favorites (-200 or worse), and picks the top value spot.'
         }
       ]
     }
