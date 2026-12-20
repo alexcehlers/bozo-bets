@@ -1,92 +1,77 @@
-const CACHE_NAME = 'bozo-bets-v16';
-const API_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.svg',
-  './apple-touch-icon.png',
-  './icon-192.png',
-  './icon-512.png'
-];
+const CACHE_NAME = 'bozo-bets-v17';
+const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg'];
+const SUPA_PUSH_URL = 'https://pwvububrckapongxfint.supabase.co/functions/v1/bozo-push?mode=latest';
+const LEGACY_PUSH_URL = 'https://script.google.com/macros/s/AKfycbwff7AaACVJ8lXTNtK6SbuTNHlAqQHusY0EHPUOXvfk3LgbNJg1WVREnB2ysdzvirXD/exec?api=1&action=push_payload';
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})),
   );
+  self.skipWaiting();
 });
 
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  if (e.request.url.includes('script.google.com') || e.request.url.includes('espn.com')) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-        return res;
-      })
-      .catch(() => caches.match(e.request))
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+    ),
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('./index.html')),
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(req).then((cached) => cached || fetch(req)),
   );
 });
 
 self.addEventListener('push', (event) => {
-  const showBozoPush = async () => {
-    let title = '🤡 All 4 Bozo Legs Locked In!';
-    let body = 'All 4 picks are locked — ready to place on DraftKings!';
-    let tag = 'bozo-all-locked';
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+  event.waitUntil((async () => {
+    let payload = { title: 'Bozo Bets', body: 'Tap to check your live NFL parlay.', tag: 'bozo-bets', url: './' };
     try {
-      const res = await fetch(`${API_URL}?api=1&action=push_payload&_t=${Date.now()}`, {
-        redirect: 'follow',
-        signal: controller.signal
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json && json.payload) {
-          title = json.payload.title || title;
-          body = json.payload.body || body;
-          tag = json.payload.tag || tag;
-        }
-      }
-    } catch (_) {
-      // Fallback title/body already set
-    } finally {
-      clearTimeout(timer);
+      const r = await fetch(SUPA_PUSH_URL, { cache: 'no-store' });
+      if (r.ok) payload = await r.json();
+    } catch {
+      try {
+        const r2 = await fetch(LEGACY_PUSH_URL, { cache: 'no-store' });
+        if (r2.ok) payload = await r2.json();
+      } catch {}
     }
-
-    return self.registration.showNotification(title, {
-      body: body,
+    await self.registration.showNotification(payload.title || 'Bozo Bets', {
+      body: payload.body || 'Tap to open Bozo Bets.',
       icon: './icon-192.png',
       badge: './icon-192.png',
-      tag: tag,
-      renotify: true,
-      data: { url: './' }
+      tag: payload.tag || 'bozo-bets',
+      data: { url: payload.url || './' },
     });
-  };
-
-  event.waitUntil(showBozoPush());
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = new URL('./', self.registration.scope).href;
-  event.waitUntil((async () => {
-    const windowClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of windowClients) {
-      if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
-        return client.focus();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const c of clients) {
+        if ('focus' in c) return c.focus();
       }
-    }
-    if (self.clients.openWindow) {
       return self.clients.openWindow(targetUrl);
-    }
-  })());
+    }),
+  );
 });
